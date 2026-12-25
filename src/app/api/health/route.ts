@@ -1,12 +1,13 @@
+import { unstable_cache } from "next/cache";
 import { checkAiHealth } from "@/lib/ai-health";
 
 export const dynamic = "force-dynamic";
 
+// One lookup a minute for every caller. The key is fixed and failures are kept
+// too, so neither a query string nor an outage turns requests into Groq calls.
+const cachedHealth = unstable_cache(() => checkAiHealth(), ["ai-health"], { revalidate: 60 });
+
 export async function GET() {
-  const r = await checkAiHealth();
-  // Shared for a minute, so a public URL cannot be used to spend Groq's limit.
-  return Response.json(r.json, {
-    status: r.status,
-    headers: { "Cache-Control": "public, max-age=0, s-maxage=60" },
-  });
+  const r = await cachedHealth();
+  return Response.json(r.json, { status: r.status, headers: { "Cache-Control": "no-store" } });
 }
