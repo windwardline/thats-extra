@@ -1,0 +1,37 @@
+name: Production health
+
+# /api/generate hides a dead model behind its sample generator, so a green build
+# says nothing about the live path. Groq shut down llama-3.3-70b-versatile on
+# 2026-08-16 and nothing reported it until 2026-12-25. This asks production.
+on:
+  schedule:
+    - cron: "41 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-health
+  cancel-in-progress: true
+
+jobs:
+  live-model:
+    name: Live model answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Assert production can reach its model
+        env:
+          HEALTH_URL: https://thats-extra.windwardline.com/api/health
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -sS -m 20 -o health.json -w '%{http_code}' "$HEALTH_URL") || code=000
+            echo "attempt $attempt: HTTP $code $(head -c 300 health.json 2>/dev/null)"
+            if [ "$code" = 200 ] && jq -e '.status == "ok" and (.model | length > 0)' health.json >/dev/null; then
+              exit 0
+            fi
+            [ "$attempt" = 3 ] || sleep 70  # past the endpoint's one-minute cache
+          done
+          echo "::error::Production cannot reach its model; /demo is serving Sample Mode."
+          exit 1

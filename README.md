@@ -23,6 +23,7 @@ deliverables (proposal + contract templates).
 | `/proposal` | Consulting proposal template (screen + print-to-PDF) |
 | `/contract` | Professional services agreement template (screen + print-to-PDF) |
 | `POST /api/generate` | Change request generation — Groq with deterministic fallback |
+| `GET /api/health` | Whether production can reach its model: 200, or 503 with the reason |
 
 **Generation flow:**
 
@@ -61,12 +62,17 @@ npm test           # Vitest — schemas, generator, API fallback behavior
 npm run typecheck  # tsc --noEmit
 npm run lint       # eslint
 npm run build      # production build
+npm run eval       # live-model evals; needs GROQ_API_KEY
 ```
 
 Unit tests cover the real logic: the shared zod schemas, the deterministic generator
 (schema-validity, determinism, fact-weaving, trade-awareness), and all four `/api/generate`
 paths (invalid body, no key, key + success, key + failure → fallback). Presentational pages
 are verified by typecheck + lint + build + browser checks.
+
+The evals grade four live generations: the report's facts survive, no price or placeholder is
+invented, and instructions typed into a report are ignored. A daily workflow checks that
+production still reaches its model.
 
 ## Deployment (Vercel)
 

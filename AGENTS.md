@@ -8,11 +8,13 @@ Next.js ^16.3.8 + React 19.3.0, Tailwind v4, zod, the openai SDK pointed at Groq
 
 ## Commands
 
-`npm run dev` · `npm test` · `npm run lint` · `npm run typecheck` · `npm run build`
+`npm run dev` · `npm test` · `npm run lint` · `npm run typecheck` · `npm run build` · `npm run eval` (live model, needs `GROQ_API_KEY`)
 
 ## Gates — CI in order
 
 `ci.yml` runs `npm ci` → lint → typecheck → test → build as one `build` job on every push and pull request to main: Node 24 with the npm cache, a 15-minute timeout, read-only `contents`, and in-progress runs cancelled per ref. Push to main deploys production. `security.yml` runs Semgrep and Secret scan on PRs, pushes, and the weekly cron; Dependency scan on PRs, pushes, and both the weekly and daily crons; and Headers live after pushes and on both crons, never on PRs. The required `Secret scan` check also executes the pinned `verify-action-pins` step, so a mutable third-party `uses:` ref or a SHA/tag-comment mismatch blocks under `Secret scan`.
+
+`production-health.yml` asks the live site daily whether it can reach its model. It never runs on a pull request and is not a required check.
 
 `claude-review.yml` runs an advisory review on every eligible same-repo PR event when `github.event.pull_request.user.login` (the stable pull-request author across reruns) is not `dependabot[bot]` and the base equals the repository's dynamic default branch. It deliberately calls the fleet reusable at `@main`, so one merge updates every repo. The review activates only with `CLAUDE_CODE_OAUTH_TOKEN`; fork and missing-secret events skip. Reviews bill the owner's Claude subscription, not Console credits.
 
@@ -24,7 +26,8 @@ Dependabot groups npm production dependencies as `production-dependencies`, npm 
 
 - Navigation has one source of truth: `src/lib/nav.ts`. Header and footer both read it; a new route is added there and nowhere else.
 - `/api/generate` never 500s: 400 only on zod failure; Groq errors fall through to the deterministic sample generator (`source: "sample"`). Keep `src/lib/generator.ts` pure — no clock, no randomness, no network. Tests assert determinism.
-- Groq config lives in `src/lib/groq.ts`: `GROQ_API_KEY` gates the live path; defaults are `llama-3.3-70b-versatile`, 15 s timeout, retries off. `ZAPIER_WEBHOOK_URL` is a no-op when unset (`src/lib/zapier.ts`).
+- Groq config lives in `src/lib/groq.ts`: `GROQ_API_KEY` gates the live path; defaults are `openai/gpt-oss-120b`, 15 s timeout, retries off. `ZAPIER_WEBHOOK_URL` is a no-op when unset (`src/lib/zapier.ts`).
+- The fallback hides a dead model, so three things watch the live path: `GET /api/health` looks the model up at Groq (503 with a reason when it cannot), `production-health.yml` asserts it daily, and `npm run eval` grades real output. Change the model or the prompt only with the evals green; a new failure seen in production becomes a case in `evals/`. The key allows 8,000 tokens a minute, so the evals take about a minute.
 - Vitest collects only `src/**/*.test.ts` in a node environment — a `.tsx` component test is silently ignored. Extend `vitest.config.ts` before writing one.
 - Security headers are platform-applied from `vercel.json` — the house seven-header set, CSP on craft's Next.js shape. The demo form is JS-handled (`onSubmit` + fetch to `/api/generate` under `connect-src 'self'`), so `form-action 'none'` holds; `src/lib/security-headers.test.ts` enforces the set. After a deploy, verify live: `curl -sI https://thats-extra.windwardline.com`.
 - Zapier/Resend/DMARC runbook: `docs/zapier/zap-setup.md`. Demo walkthrough: `docs/demo-script.md`.
@@ -43,4 +46,5 @@ gate: npm run lint
 gate: npm run typecheck
 gate: npm test
 gate: npm run build
+release: wl-secret groq-api-key=GROQ_API_KEY -- npm run eval
 ```
