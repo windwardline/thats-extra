@@ -16,16 +16,21 @@ const PARAGRAPH_LENGTH = 80;
 // The model types non-breaking spaces inside names.
 const plain = (s: string) => s.replace(/\s+/g, " ").toLowerCase();
 
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH_DAY = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})(?!\d)/g;
+const DAY_MONTH = /\b(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/g;
+const SLASHES = /\b(\d{1,2})\/(\d{1,2})(?!\d)/g;
+
 /** Finds a YYYY-MM-DD date in lowercase text, written in any common US form. */
 function mentionsDate(text: string, iso: string): boolean {
   const [, month, day] = iso.split("-").map(Number);
-  const long = new Date(`${iso}T00:00:00Z`)
-    .toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })
-    .toLowerCase();
-  const name = `(?:${long}|${long.slice(0, 3)}\\.?)`;
-  return new RegExp(
-    `${iso}|\\b${name} 0?${day}(?!\\d)|\\b0?${day}(?:st|nd|rd|th)? ${name}\\b|\\b0?${month}/0?${day}(?!\\d)`,
-  ).test(text);
+  const name = MONTHS[month - 1];
+  return (
+    text.includes(iso) ||
+    [...text.matchAll(MONTH_DAY)].some((m) => m[1] === name && Number(m[2]) === day) ||
+    [...text.matchAll(DAY_MONTH)].some((m) => m[2] === name && Number(m[1]) === day) ||
+    [...text.matchAll(SLASHES)].some((m) => Number(m[1]) === month && Number(m[2]) === day)
+  );
 }
 
 /**
@@ -40,7 +45,9 @@ export function nameRequester(draft: string, report: FieldReport): string {
   if (text.includes(plain(name)) && dated) return draft;
 
   const lines = draft.split("\n");
-  const opening = lines.findIndex((line) => line.length >= PARAGRAPH_LENGTH);
+  const opening = lines.findIndex(
+    (line) => line.length >= PARAGRAPH_LENGTH && !/^(to|subject):/i.test(line),
+  );
   const at = opening === -1 ? lines.length : opening + 1;
   const before = lines.slice(0, at).join("\n").trimEnd();
   const after = lines.slice(at).join("\n").trim();

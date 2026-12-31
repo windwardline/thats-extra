@@ -14,6 +14,13 @@ describe("nameRequester", () => {
     );
   });
 
+  it("never lands in the email's header, however long the project name", () => {
+    const head = `To: pm@example.com\nSubject: Change Request — ${"Harborview Clinic ".repeat(6)}(Design Revision)`;
+    expect(nameRequester(`${head}\n\nHi,\n\n${OPENING}\n\nThanks,`, MIDTOWN_SCENARIO)).toBe(
+      `${head}\n\nHi,\n\n${OPENING}\n\n${LINE}\n\nThanks,`,
+    );
+  });
+
   it("separates the line when the draft uses single line breaks", () => {
     expect(nameRequester(`Hi,\n${OPENING}\nLabor: six hours.`, MIDTOWN_SCENARIO)).toBe(
       `Hi,\n${OPENING}\n\n${LINE}\n\nLabor: six hours.`,
