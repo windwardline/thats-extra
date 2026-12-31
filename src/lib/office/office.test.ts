@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "@/lib/db/testing";
+import type { Db } from "@/lib/db/types";
 import { createCompany, listCompanies, setSuspended } from "@/lib/office/companies";
 import { addGc, listGcs } from "@/lib/office/gcs";
 import { addJob, getJob, listJobs, setJobClosed, updateJob, type JobInput } from "@/lib/office/jobs";
@@ -95,20 +96,42 @@ describe("people", () => {
     expect(await events(actor.companyId)).toEqual(before);
   });
 
-  it.runIf(process.env.TEST_DATABASE_URL)("lets someone being removed remove nobody", async () => {
-    for (let round = 0; round < 10; round++) {
-      const { actor } = await office();
-      const second = must(await inviteColleague(t.app, actor, address(), OWNERS));
-      const third = must(await inviteColleague(t.app, actor, address(), OWNERS));
-      const results = await Promise.all([
-        removeColleague(t.app, actor, second.id),
-        removeColleague(t.app, { ...actor, userId: second.id, email: second.email }, third.id),
-      ]);
-      const left = await listPeople(t.app, actor);
-      // Either the second was already gone, or both removals came in order.
-      expect(left).toHaveLength(results[1].ok ? 1 : 2);
-      expect(results[0].ok).toBe(true);
+  it("refuses someone removed while their own removal of a colleague waits its turn", async () => {
+    const { actor } = await office();
+    const second = must(await inviteColleague(t.app, actor, address(), OWNERS));
+    // Lands the removal in the gap between the first check and the lock.
+    const late: Db = {
+      transaction: (fn) =>
+        t.app.transaction((tx) =>
+          fn({
+            query: async (sql, params) => {
+              if (sql.includes("for update")) {
+                await tx.query("update office_users set removed_at = now() where id = $1", [actor.userId]);
+              }
+              return tx.query(sql, params);
+            },
+          }),
+        ),
+    };
+    expect(await removeColleague(late, actor, second.id)).toEqual({ ok: false, reason: "removed" });
+    expect((await listPeople(t.app, actor)).map((p) => p.id)).toContain(second.id);
+  });
+
+  it("does not call a corrected retry saved when the first try was", async () => {
+    const { actor, input } = await office();
+    const id = randomUUID();
+    must(await addJob(t.app, actor, id, { ...input, name: "Midtwon" }));
+    expect(await addJob(t.app, actor, id, { ...input, name: "Midtwon" })).toMatchObject({ ok: true });
+    for (const change of [{ name: "Midtown" }, { trade: "hvac" as const }, { timeZone: "UTC" }]) {
+      const retry = await addJob(t.app, actor, id, { ...input, name: "Midtwon", ...change });
+      expect(retry).toEqual({ ok: false, reason: "already_added" });
     }
+    const company = { id: actor.companyId, name: "Test Electric" };
+    expect(await createCompany(t.app, owner, company)).toMatchObject({ ok: true });
+    expect(await createCompany(t.app, owner, { ...company, name: "Test Electrical" })).toEqual({
+      ok: false,
+      reason: "already_added",
+    });
   });
 
   // PGlite has one connection, so only a real server can run two at once.

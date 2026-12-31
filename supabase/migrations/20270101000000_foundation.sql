@@ -14,6 +14,9 @@
 do $$
 begin
   create role app_server nologin;
+  -- A stuck query or an abandoned transaction must not hold its locks.
+  alter role app_server set statement_timeout = '8s';
+  alter role app_server set idle_in_transaction_session_timeout = '15s';
 exception when duplicate_object or unique_violation then null;
 end $$;
 
@@ -92,7 +95,9 @@ create table events (
   actor_kind text not null check (actor_kind in ('owner', 'office')),
   actor_label text not null,
   detail jsonb not null default '{}',
-  at timestamptz not null default now(),
+  -- Not now(), which is when the transaction began: one that waited its turn
+  -- would be written after the change it followed, with an earlier time.
+  at timestamptz not null default clock_timestamp(),
   foreign key (company_id, job_id) references jobs (company_id, id)
 );
 create index events_company_job on events (company_id, job_id);
@@ -114,6 +119,7 @@ revoke all on table gcs from anon, authenticated, service_role;
 revoke all on table jobs from anon, authenticated, service_role;
 revoke all on table events from anon, authenticated, service_role;
 revoke all on table rate_counters from anon, authenticated, service_role;
+revoke all on sequence events_id_seq from anon, authenticated, service_role;
 
 -- No delete on records, and no update on events: the app cannot rewrite history.
 grant select, insert, update on table companies to app_server;

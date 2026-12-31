@@ -21,7 +21,10 @@ export function listCompanies(db: Db, actor: OwnerActor): Promise<Company[]> {
   );
 }
 
-/** The caller makes the id, so a double tap or a retry creates one company. */
+/**
+ * The caller makes the id, so a double tap or a retry creates one company. A
+ * retry with another name is refused, not reported as saved.
+ */
 export async function createCompany(
   db: Db,
   actor: OwnerActor,
@@ -36,8 +39,10 @@ export async function createCompany(
     );
     if (added.length) {
       await addEvent(tx, actor, { companyId: input.id, kind: "company_added", detail: { name: name.data } });
+      return ok({ id: input.id });
     }
-    return ok({ id: input.id });
+    const same = await tx.query("select 1 from companies where id = $1 and name = $2", [input.id, name.data]);
+    return same.length ? ok({ id: input.id }) : refuse("already_added");
   });
 }
 

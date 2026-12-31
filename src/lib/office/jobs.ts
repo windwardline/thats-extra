@@ -49,7 +49,10 @@ export async function getJob(db: Db, actor: OfficeActor, id: string): Promise<Jo
   return asCompany(db, actor.companyId, async (tx) => (await findJob(tx, actor, id)) ?? null);
 }
 
-/** The caller makes the id, so a double tap or a retry adds one job. */
+/**
+ * The caller makes the id, so a double tap or a retry adds one job. A retry
+ * with other details is refused, not reported as saved.
+ */
 export function addJob(db: Db, actor: OfficeActor, id: string, input: JobInput): Promise<Result<Job>> {
   return officeWrite(db, actor, async (tx) => {
     const parsed = jobSchema.safeParse(input);
@@ -66,6 +69,8 @@ export function addJob(db: Db, actor: OfficeActor, id: string, input: JobInput):
     if (!job) return refuse("not_found");
     if (added.length) {
       await addEvent(tx, actor, { companyId: actor.companyId, jobId: id, kind: "job_added", detail: { name } });
+    } else if (job.name !== name || job.gcId !== gcId || job.trade !== trade || job.timeZone !== timeZone) {
+      return refuse("already_added");
     }
     return ok(job);
   });

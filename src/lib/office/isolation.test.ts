@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "@/lib/db/testing";
 import * as companies from "@/lib/office/companies";
@@ -8,10 +10,14 @@ import * as people from "@/lib/office/people";
 import type { OfficeActor, OwnerActor } from "@/lib/office/result";
 
 // Company A tries every office function with company B's ids. The list of
-// functions comes from the modules, so a new one fails here until it has a case.
+// functions comes from the folder, so a new one fails here until it has a case.
 
 const NOT_FOR_OFFICES = [
-  "normalizeEmail", // touches no records
+  "normalizeEmail", // these four touch no records themselves
+  "ok",
+  "refuse",
+  "officeWrite",
+  "addEvent", // runs only inside a change made by one of the others
   "listCompanies", // these four take an OwnerActor
   "createCompany",
   "setSuspended",
@@ -97,12 +103,14 @@ const cases: Record<string, () => Promise<void>> = {
 };
 
 describe("company A cannot reach company B", () => {
-  const exported = [companies, gcs, jobs, people]
-    .flatMap((m) => Object.entries(m))
-    .filter(([name, value]) => typeof value === "function" && !NOT_FOR_OFFICES.includes(name))
-    .map(([name]) => name);
-
-  it("has a case for every office function", () => {
+  it("has a case for every office function", async () => {
+    const files = readdirSync(join(process.cwd(), "src/lib/office")).filter((f) => !f.endsWith(".test.ts"));
+    expect(files).toContain("jobs.ts");
+    const modules = await Promise.all(files.map((f) => import(`./${f.replace(/\.ts$/, "")}.ts`)));
+    const exported = modules
+      .flatMap((m) => Object.entries(m as Record<string, unknown>))
+      .filter(([name, value]) => typeof value === "function" && !NOT_FOR_OFFICES.includes(name))
+      .map(([name]) => name);
     expect(Object.keys(cases).sort()).toEqual([...exported].sort());
   });
 

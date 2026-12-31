@@ -19,13 +19,15 @@ export function getDb(): Db {
   return current.db;
 }
 
-function poolConfig(connection: string): PoolConfig {
+export function poolConfig(connection: string): PoolConfig {
+  // Node's own error for a bad address repeats it, password included.
+  if (!URL.canParse(connection)) throw new Error("DATABASE_URL is not a valid address");
   const url = new URL(connection);
   const local = ["localhost", "127.0.0.1"].includes(url.hostname);
   const ca = process.env.DATABASE_CA_CERT;
   if (!local && !ca) throw new Error("DATABASE_CA_CERT is not set, so the database server cannot be verified");
-  // pg lets sslmode in the address override the ssl option, certificate and all.
-  url.searchParams.delete("sslmode");
+  // pg lets options in the address override the ones here, certificate and all.
+  url.search = "";
   return {
     connectionString: url.href,
     ssl: local ? false : { ca, rejectUnauthorized: true },
@@ -47,6 +49,12 @@ export function poolDb(pool: Pool): Db {
     async transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
       const client = await pool.connect();
       let broken = false;
+      // The pool listens only to idle connections. Without this, one dropped
+      // in use ends the process. The query in progress reports the failure.
+      const onDrop = () => {
+        broken = true;
+      };
+      client.on("error", onDrop);
       try {
         await client.query("begin");
         const value = await fn({
@@ -63,6 +71,7 @@ export function poolDb(pool: Pool): Db {
         });
         throw err;
       } finally {
+        client.removeListener("error", onDrop);
         client.release(broken);
       }
     },

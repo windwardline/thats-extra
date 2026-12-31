@@ -77,6 +77,38 @@ describe("database rules", () => {
     expect(held).toEqual([]);
   });
 
+  it("anon, authenticated and service_role hold no privilege on any sequence", async () => {
+    const held = await t.admin.transaction((tx) =>
+      tx.query(
+        `select r.role, c.relname
+           from unnest(array['anon', 'authenticated', 'service_role']) r(role)
+           cross join pg_class c
+          where c.relnamespace = 'public'::regnamespace and c.relkind = 'S'
+            and has_sequence_privilege(r.role, c.oid, 'USAGE, SELECT, UPDATE')`,
+      ),
+    );
+    expect(held).toEqual([]);
+  });
+
+  it("the server's role gives up on a stuck query or an abandoned transaction", async () => {
+    const [role] = await t.admin.transaction((tx) =>
+      tx.query<{ rolconfig: string[] }>("select rolconfig from pg_roles where rolname = 'app_server'"),
+    );
+    expect(role.rolconfig).toEqual(["statement_timeout=8s", "idle_in_transaction_session_timeout=15s"]);
+  });
+
+  it("history is timed when each line is written, not when its transaction began", async () => {
+    const add = "insert into events (company_id, kind, actor_kind, actor_label) values ($1, 'x', 'office', 'x') returning at::text";
+    const times = await t.admin.transaction(async (tx) => {
+      const rows = [await tx.query<{ at: string }>(add, [A])];
+      await tx.query("select pg_sleep(0.01)");
+      rows.push(await tx.query<{ at: string }>(add, [A]));
+      await tx.query("delete from events where kind = 'x'");
+      return rows.map(([row]) => row.at);
+    });
+    expect(times[0]).not.toBe(times[1]);
+  });
+
   it("every company table returns nothing when no scope is set", async () => {
     const records = tables.filter((r) => r.owned || r.name === "companies");
     expect(records.length).toBeGreaterThanOrEqual(5);
@@ -120,6 +152,72 @@ describe("database rules", () => {
       );
     });
     expect(await code(insert)).toBe("23503");
+  });
+
+  // None of these name the company in a WHERE: only the policy stands between
+  // a forgetful query and another company's rows.
+  const INSERTS: Record<string, string> = {
+    office_users: "insert into office_users (company_id, email) values ($1, 'new@example.com')",
+    gcs: "insert into gcs (company_id, name) values ($1, 'New')",
+    jobs: `insert into jobs (company_id, gc_id, name, trade, time_zone) values ($1, '${GC_B}', 'New', 'hvac', 'UTC')`,
+    events: "insert into events (company_id, kind, actor_kind, actor_label) values ($1, 'x', 'office', 'x')",
+  };
+  const everything = () =>
+    t.admin.transaction(async (tx) => ({
+      companies: await tx.query("select * from companies order by id"),
+      users: await tx.query("select * from office_users order by id"),
+      jobs: await tx.query("select * from jobs order by id"),
+      gcs: await tx.query("select * from gcs order by id"),
+      events: await tx.query("select * from events order by id"),
+    }));
+  const as = (who: string, sql: string, params: unknown[] = []) =>
+    code(
+      t.app.transaction(async (tx) => {
+        await scope(tx, who, who === "company" ? A : "");
+        await tx.query(sql, params);
+      }),
+    );
+
+  it("a company cannot add a row to another company, in any table", async () => {
+    expect(Object.keys(INSERTS).sort()).toEqual(tables.filter((r) => r.owned).map((r) => r.name));
+    const before = await everything();
+    for (const [name, sql] of Object.entries(INSERTS)) expect(await as("company", sql, [B]), name).toBe("42501");
+    expect(await everything()).toEqual(before);
+  });
+
+  it("a company cannot move its own rows to another company", async () => {
+    expect(await as("company", "update office_users set company_id = $1", [B])).toBe("42501");
+    expect(await as("company", "update jobs set company_id = $1, gc_id = $2", [B, GC_B])).toBe("42501");
+  });
+
+  it("a company's change to every row reaches only its own", async () => {
+    const ofB = async () => {
+      const { users, jobs } = await everything();
+      return [...users, ...jobs].filter((row) => (row as { company_id: string }).company_id === B);
+    };
+    const before = await ofB();
+    expect(before).toHaveLength(2);
+    expect(await as("company", "update office_users set created_at = 'epoch'")).toBe("allowed");
+    expect(await as("company", "update jobs set created_at = 'epoch'")).toBe("allowed");
+    expect(await ofB()).toEqual(before);
+  });
+
+  it("only the owner can add, rename or pause a company", async () => {
+    const before = await everything();
+    for (const who of ["company", "signin", ""]) {
+      expect(await as(who, "insert into companies (name) values ('New')"), who).toBe("42501");
+      // No row is visible to change, so this finds nothing rather than failing.
+      await as(who, "update companies set name = 'Taken', suspended_at = now()");
+    }
+    expect(await everything()).toEqual(before);
+  });
+
+  it("the sign-in scope can add and change nothing", async () => {
+    const before = await everything();
+    for (const [name, sql] of Object.entries(INSERTS)) expect(await as("signin", sql, [B]), name).toBe("42501");
+    await as("signin", "update office_users set removed_at = now()");
+    await as("signin", "update jobs set closed_at = now()");
+    expect(await everything()).toEqual(before);
   });
 
   it("the owner and sign-in scopes read no jobs, GCs or events", async () => {

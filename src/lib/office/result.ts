@@ -1,7 +1,7 @@
 import type { Db, Tx } from "@/lib/db/types";
 import { asCompany } from "@/lib/db/scope";
 
-export type Refusal = "invalid" | "suspended" | "in_use" | "last_user" | "not_found" | "removed";
+export type Refusal = "invalid" | "suspended" | "in_use" | "last_user" | "not_found" | "removed" | "already_added";
 export type Result<T> = { ok: true; value: T } | { ok: false; reason: Refusal };
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 export const refuse = (reason: Refusal): { ok: false; reason: Refusal } => ({ ok: false, reason });
@@ -10,9 +10,9 @@ export type OwnerActor = { kind: "owner"; email: string };
 export type OfficeActor = { kind: "office"; email: string; userId: string; companyId: string };
 
 /**
- * Every change an office makes. A suspended company can read but not write, and
- * someone removed since their page loaded can do neither. The membership check
- * takes no lock: removeColleague locks everyone, and two would deadlock.
+ * Every change an office makes. It refuses a suspended company, and someone
+ * removed since their page loaded. Reads do not check: each page looks the
+ * person up before it reads. The membership check takes no lock: removeColleague locks everyone, and two would deadlock.
  */
 export function officeWrite<T>(
   db: Db,
