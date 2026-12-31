@@ -21,6 +21,22 @@ describe("generateSamplePackage", () => {
     expect(pkg.emailDraft).toContain(MIDTOWN_SCENARIO.submittedBy.split(",")[0]);
   });
 
+  it("puts who asked, and when, in the letter and the email", () => {
+    for (const text of [pkg.customerFacingRequest, pkg.emailDraft]) {
+      expect(text).toContain("Requested by: Tom Brandt, GC superintendent, on December 1, 2026");
+    }
+  });
+
+  it("leaves out a date or address the report does not give", () => {
+    const bare = generateSamplePackage({ ...MIDTOWN_SCENARIO, requestedOn: "", pmEmail: "" });
+    expect(bare.customerFacingRequest).toMatch(/Requested by: Tom Brandt, GC superintendent$/m);
+    expect(bare.emailDraft).toMatch(/^Subject: /);
+  });
+
+  it("keeps GC in capitals mid-sentence", () => {
+    expect(Object.values(pkg).join("\n")).not.toMatch(/\bgc\b/);
+  });
+
   it("adapts wording to HVAC trade", () => {
     const hvac = generateSamplePackage({ ...MIDTOWN_SCENARIO, trade: "HVAC" });
     expect(hvac.customerFacingRequest.toLowerCase()).toContain("mechanical");

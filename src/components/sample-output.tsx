@@ -2,7 +2,14 @@ import type { ChangeRequestPackage, GenerateResponse } from "@/lib/schema";
 import { Badge } from "@/components/ui";
 import { CopyButton } from "@/components/copy-button";
 
-const SECTIONS: { key: keyof ChangeRequestPackage; label: string; mono?: boolean }[] = [
+type Section = { key: keyof ChangeRequestPackage; label: string; mono?: boolean };
+
+const LETTER: Section = { key: "customerFacingRequest", label: "Customer-Facing Change Request" };
+
+/** What gets sent comes first. The rest supports it. */
+const SECTIONS: Section[] = [
+  LETTER,
+  { key: "emailDraft", label: "Email Draft to the Project Manager", mono: true },
   { key: "executiveSummary", label: "Executive Summary" },
   { key: "existingCondition", label: "Existing Condition" },
   { key: "requestedChange", label: "Requested Change" },
@@ -10,8 +17,6 @@ const SECTIONS: { key: keyof ChangeRequestPackage; label: string; mono?: boolean
   { key: "materialImpact", label: "Material Impact" },
   { key: "scheduleImpact", label: "Schedule Impact" },
   { key: "recommendedNextStep", label: "Recommended Next Step" },
-  { key: "customerFacingRequest", label: "Customer-Facing Change Request" },
-  { key: "emailDraft", label: "Email Draft to the Project Manager", mono: true },
 ];
 
 /**
@@ -21,9 +26,11 @@ const SECTIONS: { key: keyof ChangeRequestPackage; label: string; mono?: boolean
 export function SampleOutput({
   pkg,
   source,
+  letterOnly = false,
 }: {
   pkg: ChangeRequestPackage;
   source: GenerateResponse["source"];
+  letterOnly?: boolean;
 }) {
   return (
     <div className="print-reset rounded-lg border border-line bg-surface">
@@ -46,7 +53,7 @@ export function SampleOutput({
         )}
       </div>
       <dl className="divide-y divide-line">
-        {SECTIONS.map((section) => (
+        {(letterOnly ? [LETTER] : SECTIONS).map((section) => (
           <div key={section.key} className="p-6">
             <div className="flex items-center justify-between gap-3">
               <dt className="font-utility text-xs uppercase tracking-wider text-amber">

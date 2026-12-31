@@ -15,7 +15,7 @@ sends nothing.
 
 | Route | Purpose |
 |---|---|
-| `/` | Landing page — hero, problem, three steps, sample output, benefits |
+| `/` | Landing page — hero, problem, three steps, a sample report and the letter it becomes, benefits |
 | `/demo` | Field report form → generated change request package (`?sample=1` prefills the Midtown scenario) |
 | `/workflow` | How It Works: what goes into each step and what comes out |
 | `/sitemap.xml`, `/robots.txt`, `/opengraph-image` | Search and link previews, built from `src/lib/nav.ts` and `src/lib/site.ts` |

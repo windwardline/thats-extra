@@ -178,6 +178,10 @@ export default function Home() {
               </p>
               <dl className="mt-4 space-y-4 text-sm">
                 <div>
+                  <dt className="font-utility text-xs uppercase tracking-wider text-amber">Who asked</dt>
+                  <dd className="mt-1 text-bright">{MIDTOWN_SCENARIO.requestedBy}</dd>
+                </div>
+                <div>
                   <dt className="font-utility text-xs uppercase tracking-wider text-amber">Condition</dt>
                   <dd className="mt-1 leading-relaxed text-bright">{MIDTOWN_SCENARIO.description}</dd>
                 </div>
@@ -196,7 +200,7 @@ export default function Home() {
               </dl>
             </Card>
             <div>
-              <SampleOutput pkg={pkg} source="sample" />
+              <SampleOutput pkg={pkg} source="sample" letterOnly />
               <p className="mt-4 text-right">
                 <a
                   href="/demo?sample=1"

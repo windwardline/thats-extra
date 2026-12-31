@@ -38,6 +38,21 @@ function firstName(submittedBy: string): string {
   return submittedBy.split(",")[0].trim();
 }
 
+/** "GC / Owner Request" reads mid-sentence as "GC / owner request". */
+function midSentence(changeType: string): string {
+  return changeType.toLowerCase().replace(/\bgc\b/g, "GC");
+}
+
+function requestLine(report: FieldReport): string {
+  const on = report.requestedOn
+    ? `, on ${new Date(`${report.requestedOn}T00:00:00Z`).toLocaleDateString("en-US", {
+        dateStyle: "long",
+        timeZone: "UTC",
+      })}`
+    : "";
+  return `Requested by: ${report.requestedBy}${on}`;
+}
+
 export function generateSamplePackage(report: FieldReport): ChangeRequestPackage {
   const voice = TRADE_VOICE[report.trade];
   const window = URGENCY_WINDOW[report.urgency];
@@ -45,7 +60,7 @@ export function generateSamplePackage(report: FieldReport): ChangeRequestPackage
 
   const title = `Change Request — ${report.projectName}: ${report.changeType} Affecting ${voice.discipline.charAt(0).toUpperCase() + voice.discipline.slice(1)} Scope`;
 
-  const executiveSummary = `${report.companyName} has identified a changed condition on the ${report.projectName} project that falls outside our contracted scope of work. The condition — categorized as ${report.changeType.toLowerCase()} — directly impacts labor, material, and schedule for our ${voice.discipline} scope. This change request documents the condition, quantifies the impacts as currently known, and requests written authorization before the affected work proceeds. Urgency is rated ${report.urgency}.`;
+  const executiveSummary = `${report.companyName} has identified a changed condition on the ${report.projectName} project that falls outside our contracted scope of work. The condition — categorized as ${midSentence(report.changeType)} — directly impacts labor, material, and schedule for our ${voice.discipline} scope. This change request documents the condition, quantifies the impacts as currently known, and requests written authorization before the affected work proceeds. Urgency is rated ${report.urgency}.`;
 
   const existingCondition = report.description;
 
@@ -62,7 +77,9 @@ export function generateSamplePackage(report: FieldReport): ChangeRequestPackage
   const customerFacingRequest = [
     `To the Project Team,`,
     ``,
-    `${report.companyName} respectfully submits this change request for the ${report.projectName} project. A changed condition (${report.changeType.toLowerCase()}) has been identified that affects our ${voice.scope} beyond the contracted scope of work.`,
+    `${report.companyName} respectfully submits this change request for the ${report.projectName} project. A changed condition (${midSentence(report.changeType)}) has been identified that affects our ${voice.scope} beyond the contracted scope of work.`,
+    ``,
+    requestLine(report),
     ``,
     `Condition: ${report.description}`,
     ``,
@@ -76,15 +93,16 @@ export function generateSamplePackage(report: FieldReport): ChangeRequestPackage
   ].join("\n");
 
   const emailDraft = [
-    `To: ${report.pmEmail}`,
+    ...(report.pmEmail ? [`To: ${report.pmEmail}`] : []),
     `Subject: Change Request — ${report.projectName} (${report.changeType})`,
     ``,
     `Hi,`,
     ``,
-    `This is a change request for the ${report.projectName} project covering a ${report.changeType.toLowerCase()} that impacts our ${voice.discipline} scope.`,
+    `This is a change request for the ${report.projectName} project covering a ${midSentence(report.changeType)} that impacts our ${voice.discipline} scope.`,
     ``,
     `Quick summary: ${report.description}`,
     ``,
+    requestLine(report),
     `Labor: ${report.laborImpact}`,
     `Material: ${report.materialImpact}`,
     `Schedule: ${report.scheduleImpact}`,
