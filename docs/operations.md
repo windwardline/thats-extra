@@ -11,8 +11,8 @@ Set in Vercel for Production only. Previews get no database.
 |---|---|
 | `DATABASE_URL` | The `app_server` role through the shared pooler, port 6543 |
 | `DATABASE_CA_CERT` | Supabase's root certificate. The app refuses a remote database without it |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Project address and publishable key. Neither is secret |
-| `SUPABASE_SECRET_KEY` | Creates sign-in users. It can read no table |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Project address and publishable key. Keep the key private: it can ask Supabase for sign-in emails without passing the limits below. The app never sends it to a browser |
+| `SUPABASE_SECRET_KEY` | Creates sign-in users. It can read no table, but it can make a sign-in link for any address, the owner's included. If it leaks, replace it at once |
 | `OWNER_EMAILS` | Who may open `/owner`, separated by commas |
 | `GROQ_API_KEY` | The demo's live drafts |
 

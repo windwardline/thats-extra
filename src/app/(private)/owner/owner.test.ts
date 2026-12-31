@@ -99,7 +99,8 @@ describe("the owner page", () => {
       done: "Added. No email was sent, so send them this:",
       copy: "You have access to That's Extra for Test Electric. Sign in at https://thats-extra.windwardline.com/signin with pat@acme.com.",
     });
-    expect(await inviteToCompany(companyId, form({ email: "sam@acme.com" }))).toEqual({
+    expect(await inviteToCompany(companyId, form({ email: "pat@acme.com" }))).toMatchObject({ copy: expect.any(String) });
+    expect(await inviteToCompany(companyId, form({ email: OWNER }))).toEqual({
       error: "That address can't be added. It's already in use.",
     });
   });

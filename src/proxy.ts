@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { authConfig } from "@/lib/auth/config";
 import { logFailure } from "@/lib/auth/log";
-import { sessionClient } from "@/lib/auth/supabase";
+import { provenEmail, sessionClient } from "@/lib/auth/supabase";
 
 /**
  * Renews the session cookie, which a page cannot do while it renders. It lets
@@ -20,7 +20,7 @@ export async function proxy(request: NextRequest) {
     },
   });
   try {
-    await client.auth.getClaims();
+    await provenEmail(client);
   } catch (err) {
     logFailure("proxy: session not renewed", err);
   }

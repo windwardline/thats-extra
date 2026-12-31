@@ -1,5 +1,5 @@
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { authConfig, type AuthConfig } from "@/lib/auth/config";
 
@@ -40,11 +40,27 @@ async function requestClient() {
   });
 }
 
-/** The address this session proves, or null. Throws when Supabase cannot say. */
+/**
+ * The address a session proves, or null, renewing the session if it has run
+ * out. Throws when Supabase cannot say, or has not said within 5 seconds: its
+ * client would keep trying for 25, with someone watching a blank page.
+ */
+export async function provenEmail(client: Pick<SupabaseClient, "auth">): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tooLong = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error("no answer"), { code: "timeout" })), 5_000);
+  });
+  try {
+    const { data, error } = await Promise.race([client.auth.getClaims(), tooLong]);
+    if (error?.name === "AuthRetryableFetchError") throw error;
+    return data?.claims.email ?? null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function sessionEmail(): Promise<string | null> {
-  const { data, error } = await (await requestClient()).auth.getClaims();
-  if (error?.name === "AuthRetryableFetchError") throw error;
-  return data?.claims.email ?? null;
+  return provenEmail(await requestClient());
 }
 
 /**

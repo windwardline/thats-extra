@@ -32,8 +32,16 @@ describe("private pages", () => {
     for (const file of pages) expect(readFileSync(join(root, file), "utf8"), file).not.toMatch(/export const dynamic/);
   });
 
-  it("are not linked from the public menu", () => {
+  it("are not linked from any public page", () => {
     for (const item of NAV) expect(paths).not.toContain(item.href);
+    const src = join(process.cwd(), "src");
+    const open = ["app/(public)", "components"].flatMap((folder) =>
+      readdirSync(join(src, folder), { recursive: true, encoding: "utf8" })
+        .filter((f) => f.endsWith(".tsx") && f !== "job-form.tsx")
+        .map((f) => join(src, folder, f)),
+    );
+    expect(open.length).toBeGreaterThan(10);
+    for (const file of open) expect(readFileSync(file, "utf8"), file).not.toMatch(/["'`]\/(signin|app|owner)\b/);
   });
 
   // Mail scanners open links. Only a person pressing the button may use one up.

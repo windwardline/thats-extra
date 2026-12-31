@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DatabaseNotConfigured } from "@/lib/db/client";
 import { checkDatabase } from "@/lib/db/health";
 import type { Db } from "@/lib/db/types";
-import { combineHealth } from "@/lib/health";
+import { combineHealth, keepFor } from "@/lib/health";
 
 const answering: Db = { transaction: (fn) => fn({ query: async () => [] }) };
 let logged: ReturnType<typeof vi.spyOn>;
@@ -55,5 +55,22 @@ describe("combineHealth", () => {
   it("keeps the model's own reason", () => {
     const down = { status: 503, json: { status: "degraded", model: "m", reason: "key_missing" } } as const;
     expect(combineHealth(down, "ok")).toEqual({ status: 503, json: { ...down.json, database: "ok" } });
+  });
+});
+
+describe("keepFor", () => {
+  // The daily check may be the first caller since yesterday. It must not be
+  // handed yesterday's answer.
+  it("asks again once an answer is too old, and answers with the new one", async () => {
+    let now = 0;
+    const answers = ["ok", "unreachable"];
+    const check = vi.fn(async () => answers.shift());
+    const health = keepFor(60_000, check, () => now);
+    expect(await Promise.all([health(), health()])).toEqual(["ok", "ok"]);
+    now = 59_999;
+    expect(await health()).toBe("ok");
+    expect(check).toHaveBeenCalledTimes(1);
+    now = 60_000;
+    expect(await health()).toBe("unreachable");
   });
 });
