@@ -64,6 +64,7 @@ export function removeColleague(db: Db, actor: OfficeActor, userId: string): Pro
       "select id, email from office_users where company_id = $1 and removed_at is null order by id for update",
       [actor.companyId],
     );
+    if (!people.some((p) => p.id === actor.userId)) return refuse("removed");
     const user = people.find((p) => p.id === userId);
     if (!user) return refuse("not_found");
     if (people.length === 1) return refuse("last_user");

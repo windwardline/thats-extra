@@ -77,6 +77,40 @@ describe("people", () => {
     expect(await listPeople(t.app, actor)).toHaveLength(1);
   });
 
+  it("refuses every change by someone who has been removed", async () => {
+    const { actor, input } = await office();
+    const user = must(await inviteColleague(t.app, actor, address(), OWNERS));
+    const job = must(await addJob(t.app, actor, randomUUID(), input));
+    must(await removeColleague(t.app, actor, user.id));
+    const gone: OfficeActor = { ...actor, userId: user.id, email: user.email };
+    const before = await events(actor.companyId);
+
+    const refused = { ok: false, reason: "removed" };
+    expect(await addJob(t.app, gone, randomUUID(), input)).toEqual(refused);
+    expect(await updateJob(t.app, gone, job.id, { ...input, name: "New" })).toEqual(refused);
+    expect(await setJobClosed(t.app, gone, job.id, true)).toEqual(refused);
+    expect(await addGc(t.app, gone, "Another GC")).toEqual(refused);
+    expect(await inviteColleague(t.app, gone, address(), OWNERS)).toEqual(refused);
+    expect(await removeColleague(t.app, gone, actor.userId)).toEqual(refused);
+    expect(await events(actor.companyId)).toEqual(before);
+  });
+
+  it.runIf(process.env.TEST_DATABASE_URL)("lets someone being removed remove nobody", async () => {
+    for (let round = 0; round < 10; round++) {
+      const { actor } = await office();
+      const second = must(await inviteColleague(t.app, actor, address(), OWNERS));
+      const third = must(await inviteColleague(t.app, actor, address(), OWNERS));
+      const results = await Promise.all([
+        removeColleague(t.app, actor, second.id),
+        removeColleague(t.app, { ...actor, userId: second.id, email: second.email }, third.id),
+      ]);
+      const left = await listPeople(t.app, actor);
+      // Either the second was already gone, or both removals came in order.
+      expect(left).toHaveLength(results[1].ok ? 1 : 2);
+      expect(results[0].ok).toBe(true);
+    }
+  });
+
   // PGlite has one connection, so only a real server can run two at once.
   it.runIf(process.env.TEST_DATABASE_URL)("keeps one when two remove each other at once", async () => {
     for (let round = 0; round < 10; round++) {
