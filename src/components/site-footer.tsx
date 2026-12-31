@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/ui";
 import { NAV } from "@/lib/nav";
+import { ThemeLamp } from "@/components/theme-lamp";
 
 export function SiteFooter() {
   return (
@@ -14,20 +15,23 @@ export function SiteFooter() {
             Every &ldquo;Can You Just...&rdquo; Has a Price.
           </p>
         </div>
-        <nav className="flex flex-wrap gap-x-5 gap-y-2">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-5">
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-sm text-fog transition-colors hover:text-bright"
+              className="inline-flex min-h-11 items-center text-sm text-fog transition-colors hover:text-bright"
             >
               {item.label}
             </Link>
           ))}
         </nav>
-        <p className="font-utility text-xs text-fog">
-          Built for the trades. © 2026 That&apos;s Extra.
-        </p>
+        <div>
+          <ThemeLamp />
+          <p className="mt-1 font-utility text-xs text-fog">
+            Built for the trades. © 2026 That&apos;s Extra.
+          </p>
+        </div>
       </Container>
     </footer>
   );

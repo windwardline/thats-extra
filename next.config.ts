@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    // Retired template pages. Temporary, so browsers do not remember it.
+    return ["/proposal", "/contract"].map((source) => ({
+      source,
+      destination: "/",
+      permanent: false,
+    }));
+  },
   async rewrites() {
     return {
       // A real route followed by an encoded backslash (`/demo%5C`) reaches the
