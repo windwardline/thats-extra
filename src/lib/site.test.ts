@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { alt } from "@/app/opengraph-image";
-import { metadata as demo } from "@/app/demo/page";
-import { metadata as home } from "@/app/page";
+import { metadata as demo } from "@/app/(public)/demo/page";
+import { metadata as home } from "@/app/(public)/page";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { metadata as workflow } from "@/app/workflow/page";
+import { metadata as workflow } from "@/app/(public)/workflow/page";
 import { NAV } from "@/lib/nav";
 import { SITE_URL, pageMetadata } from "@/lib/site";
 

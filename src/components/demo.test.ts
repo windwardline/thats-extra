@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import Home from "@/app/page";
+import Home from "@/app/(public)/page";
 import { DemoForm } from "@/components/demo-form";
 import { SampleOutput } from "@/components/sample-output";
 import { generateSamplePackage } from "@/lib/generator";
