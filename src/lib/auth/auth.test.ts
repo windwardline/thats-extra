@@ -141,11 +141,12 @@ describe("requestSignIn", () => {
 
   it("sends at most 30 a day across the app, and logs the first refusal", async () => {
     const sent: string[] = [];
+    const three = ["sam@acme.com", OWNER, "second@example.com"];
     for (let i = 0; i < 31; i++) {
       // Each request falls in its own 15 minutes, so only the daily cap applies.
       const now = new Date(Date.UTC(2027, 0, 5, 0, i * 15));
-      const { deps } = setup({ now, sendLink: async (email) => void sent.push(email) });
-      const result = await requestSignIn(deps, { email: i % 2 ? "sam@acme.com" : OWNER, ip: `10.0.0.${i}` });
+      const { deps } = setup({ now, ownerEmails: three.slice(1), sendLink: async (email) => void sent.push(email) });
+      const result = await requestSignIn(deps, { email: three[i % 3], ip: `10.0.0.${i}` });
       expect(result.answer).toBe("sent");
       await result.afterResponse?.();
     }
