@@ -44,7 +44,10 @@ async function saveJob(
     const saved = await save(actor, { name: text("name"), gcId, trade: text("trade") as Trade, timeZone: text("timeZone") });
     return saved.ok ? { ok: true, value: { jobId: saved.value.id } } : saved;
   });
-  if (!result.ok) return { error: explain(result.reason) };
+  if (!result.ok) {
+    const already_added = "An earlier try already saved this job. Open it from Jobs to correct it.";
+    return { error: explain(result.reason, { already_added }) };
+  }
   if ("problem" in result.value) return result.value.problem;
   redirect(`/app/jobs/${result.value.jobId}`);
 }

@@ -10,21 +10,19 @@ import { requestSignIn, type SignInAnswer } from "@/lib/auth/request";
 import { sendLink, verifyLink } from "@/lib/auth/supabase";
 import { getDb } from "@/lib/db/client";
 
-export type RequestState = { answer: SignInAnswer; email: string } | null;
-
-export async function requestLink(_: RequestState, form: FormData): Promise<RequestState> {
+export async function requestLink(form: FormData): Promise<SignInAnswer> {
   const email = String(form.get("email") ?? "").slice(0, 320);
-  if (!authConfig()) return { answer: "unavailable", email };
+  if (!authConfig()) return "unavailable";
   // Vercel sets x-real-ip itself, so a visitor cannot choose it.
   const ip = (await headers()).get("x-real-ip") ?? "unknown";
   try {
     const deps = { db: getDb(), ownerEmails: ownerEmails(), now: new Date(), sendLink };
     const { answer, afterResponse } = await requestSignIn(deps, { email, ip });
     if (afterResponse) after(afterResponse);
-    return { answer, email };
+    return answer;
   } catch (err) {
     logFailure("sign-in: request failed", err);
-    return { answer: "unavailable", email };
+    return "unavailable";
   }
 }
 

@@ -21,6 +21,7 @@ export function explain(reason: Failure, own: Partial<Record<Failure, string>> =
     last_user: "Invite someone else first. A company needs at least one person.",
     not_found: "That's no longer here. Reload the page.",
     removed: "You no longer have access.",
+    already_added: "An earlier try already saved this. Reload the page to see it.",
     unavailable: NOT_SAVED,
   };
   return own[reason] ?? words[reason];

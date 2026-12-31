@@ -179,6 +179,14 @@ describe("office actions", () => {
     expect((await listGcs(t.app, ours.actor)).filter((g) => g.name === "Fresh GC")).toHaveLength(1);
   });
 
+  it("say so when a changed retry follows a save whose answer was lost", async () => {
+    const id = randomUUID();
+    await outcome(createJob(job({ id, name: "Midtwon" })));
+    expect(await createJob(job({ id, name: "Midtown" }))).toEqual({
+      error: "An earlier try already saved this job. Open it from Jobs to correct it.",
+    });
+  });
+
   it("name the field to correct, and add no GC for a job that was refused", async () => {
     const before = await written();
     expect(await createJob(job({ name: " ", gcId: "new", gcName: "Stray GC" }))).toMatchObject({ field: "name" });

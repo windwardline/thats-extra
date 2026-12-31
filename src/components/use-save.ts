@@ -4,18 +4,14 @@ import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition, type SubmitEvent } from "react";
 import { NO_CONNECTION, type FormState } from "@/lib/forms";
 
-type Stamp = { id: string; typed: string };
-
 /**
- * Gives a new record its id before it is sent. A retry of the same words
- * repeats the id, so a lost answer cannot add the record twice.
+ * Gives a new record its id before it is sent. It stays the same until the
+ * save works, so a lost answer and a second try cannot add the record twice.
  */
-export function stampId(last: Stamp | null, data: FormData): Stamp {
-  data.delete("id");
-  const typed = JSON.stringify([...data.entries()]);
-  const stamp = last?.typed === typed ? last : { id: crypto.randomUUID(), typed };
-  data.set("id", stamp.id);
-  return stamp;
+export function withId(last: string | null, data: FormData): string {
+  const id = last ?? crypto.randomUUID();
+  data.set("id", id);
+  return id;
 }
 
 /** Runs a Server Action, and answers when the connection drops. */
@@ -36,14 +32,14 @@ export async function saveOnce(save: () => Promise<FormState>): Promise<FormStat
 export function useSave(save: (data: FormData) => Promise<FormState>) {
   const [state, setState] = useState<FormState>(null);
   const [pending, start] = useTransition();
-  const stamp = useRef<Stamp | null>(null);
+  const id = useRef<string | null>(null);
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
     const form = event.currentTarget;
     const data = new FormData(form);
-    stamp.current = stampId(stamp.current, data);
+    id.current = withId(id.current, data);
     start(async () => {
       const next = await saveOnce(() => save(data));
       setState(next);
@@ -52,7 +48,7 @@ export function useSave(save: (data: FormData) => Promise<FormState>) {
         const target = field instanceof HTMLElement ? field : form.querySelector<HTMLElement>("input:not([type=hidden])");
         target?.focus();
       } else {
-        stamp.current = null;
+        id.current = null;
         form.reset();
       }
     });
