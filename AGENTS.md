@@ -4,7 +4,7 @@ Operating contract for AI work in this repo; the global `~/AGENTS.md` still appl
 
 ## Stack — do not substitute without flagging
 
-Next.js ^16.3.8 + React 19.3.0, Tailwind v4, zod, the openai SDK pointed at Groq. Vitest. Supabase is the database, reached with `pg`; PGlite stands in for it in local tests. Security `overrides` in `package.json`; unfixable advisories accepted with an expiry in `osv-scanner.toml`.
+Next.js ^16.3.8 + React 19.3.0, Tailwind v4, zod, the openai SDK pointed at Groq. Vitest. Supabase is the database, reached with `pg`, and the sign-in service, reached with `@supabase/supabase-js` and `@supabase/ssr`; PGlite stands in for it in local tests. Security `overrides` in `package.json`; unfixable advisories accepted with an expiry in `osv-scanner.toml`.
 
 ## Commands
 

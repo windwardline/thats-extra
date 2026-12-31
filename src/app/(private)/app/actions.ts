@@ -32,7 +32,8 @@ async function saveJob(
   const text = (name: string) => String(form.get(name) ?? "");
   const result = await attempt<{ jobId: string } | { problem: Problem }>(async () => {
     const actor = await requireOffice();
-    // Checked before the GC is added, so a refused job leaves no GC behind.
+    // Checked before the GC is added, so a mistake in the form adds no GC. If
+    // the save itself fails the GC stays, and trying again uses that one.
     const problem = firstProblem(text);
     if (problem) return { ok: true, value: { problem } };
     let gcId = text("gcId");

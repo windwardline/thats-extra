@@ -18,7 +18,10 @@ import type { OfficeActor, OwnerActor, Result } from "@/lib/office/result";
 
 const at = vi.hoisted(() => ({ email: null as string | null, db: undefined as unknown, endSession: vi.fn(async () => {}) }));
 vi.mock("@/lib/auth/supabase", () => ({ sessionEmail: async () => at.email, endSession: at.endSession }));
-vi.mock("@/lib/db/client", () => ({ getDb: () => at.db }));
+vi.mock("@/lib/db/client", async (original) => ({
+  ...(await original<typeof import("@/lib/db/client")>()),
+  getDb: () => at.db,
+}));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 
 const OWNER = "owner@example.com";
