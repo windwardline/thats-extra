@@ -20,11 +20,13 @@ Redeploy after changing one.
 
 ## Setup order
 
-1. Create the Supabase project and turn its Data API off.
+1. Create the Supabase project.
 2. Apply `supabase/migrations`. The migration makes `app_server` without a login.
-3. Give `app_server` a login and a password, and store the address in Vercel. Never print it.
-4. Set sign-in: public sign-up off, links that expire after 900 seconds, the site address, the mail sender and
-   the email body. The link in the email is `{SiteURL}/signin/confirm#{token hash}`.
+3. Run `scripts/ops/set-app-role.mjs`. It gives `app_server` a login, turns the Data API off, checks the login
+   and sets every variable above except `GROQ_API_KEY`. It prints no secret.
+4. Run `scripts/ops/set-auth-config.mjs`. It turns public sign-up off, sets links to expire after 900 seconds,
+   and sets the site address, the mail sender and the email. It shows each change and asks first. The link in
+   the email is `{SiteURL}/signin/confirm#{token hash}`. Wait 5 minutes before the first sign-in.
 5. Deploy, then check that `/api/health` answers 200 with `"database": "ok"`.
 
 ## Sign-in limits
