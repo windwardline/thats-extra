@@ -63,7 +63,7 @@ export function SampleOutput({
             </div>
             <dd
               className={`mt-3 whitespace-pre-line text-sm leading-relaxed text-bright ${
-                section.mono ? "font-utility text-[13px]" : ""
+                section.mono ? "font-utility text-[0.8125rem]" : ""
               }`}
             >
               {pkg[section.key]}
