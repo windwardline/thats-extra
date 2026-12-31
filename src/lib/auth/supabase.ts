@@ -40,9 +40,10 @@ async function requestClient() {
   });
 }
 
-/** The address this session proves, or null. */
+/** The address this session proves, or null. Throws when Supabase cannot say. */
 export async function sessionEmail(): Promise<string | null> {
-  const { data } = await (await requestClient()).auth.getClaims();
+  const { data, error } = await (await requestClient()).auth.getClaims();
+  if (error?.name === "AuthRetryableFetchError") throw error;
   return data?.claims.email ?? null;
 }
 

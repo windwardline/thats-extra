@@ -97,12 +97,31 @@ describe("requestSignIn", () => {
     await setSuspended(t.app, owner, companyId, false);
   });
 
-  it("limits the fourth request in 15 minutes for one address, known or not", async () => {
+  it("limits a visitor's fourth request in 15 minutes for one address, known or not", async () => {
     for (const email of ["sam@acme.com", "stranger@acme.com"]) {
       const { ask } = setup();
-      const answers = [await ask(email), await ask(email.toUpperCase()), await ask(email), await ask(email)];
+      const ip = `10.2.0.${email.length}`;
+      const answers = [await ask(email, ip), await ask(email.toUpperCase(), ip), await ask(email, ip), await ask(email, ip)];
       expect(answers, email).toEqual(["sent", "sent", "sent", "limited"]);
     }
+  });
+
+  it("does not let a stranger use up someone else's tries", async () => {
+    const { sent, ask } = setup();
+    for (let i = 0; i < 4; i++) await ask("sam@acme.com", "10.3.0.1");
+    sent.length = 0;
+    expect(await ask("sam@acme.com", "10.3.0.2")).toBe("sent");
+    expect(sent).toEqual(["sam@acme.com"]);
+  });
+
+  it("lets one visitor cause at most 10 of the day's sends", async () => {
+    const sent: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const { deps } = setup({ now: new Date(Date.UTC(2027, 0, 5, 0, i * 15)), sendLink: async (e) => void sent.push(e) });
+      await (await requestSignIn(deps, { email: "sam@acme.com", ip: "10.4.0.1" })).afterResponse?.();
+    }
+    expect(sent).toHaveLength(10);
+    expect(logged).toHaveBeenCalledWith("sign-in: one visitor reached the daily send limit");
   });
 
   it("limits the eleventh request in 15 minutes from one visitor", async () => {
@@ -117,7 +136,7 @@ describe("requestSignIn", () => {
       // Each request falls in its own 15 minutes, so only the daily cap applies.
       const now = new Date(Date.UTC(2027, 0, 5, 0, i * 15));
       const { deps } = setup({ now, sendLink: async (email) => void sent.push(email) });
-      const result = await requestSignIn(deps, { email: "sam@acme.com", ip: "10.0.0.1" });
+      const result = await requestSignIn(deps, { email: "sam@acme.com", ip: `10.0.0.${i}` });
       expect(result.answer).toBe("sent");
       await result.afterResponse?.();
     }

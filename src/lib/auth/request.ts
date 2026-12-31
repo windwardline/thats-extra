@@ -14,7 +14,9 @@ export type SignInAnswer = "sent" | "invalid" | "limited" | "unavailable";
 
 const QUARTER_HOUR = 15 * 60;
 const PER_VISITOR = { bucket: "signin-visitor", max: 10, windowSeconds: QUARTER_HOUR };
+// Counted per visitor, so a stranger cannot use up someone else's tries.
 const PER_ADDRESS = { bucket: "signin-address", max: 3, windowSeconds: QUARTER_HOUR };
+const PER_VISITOR_DAY = { bucket: "signin-visitor-sends", max: 10, windowSeconds: 24 * 60 * 60 };
 // The mail account allows 100 a day across every app that uses it.
 const PER_DAY = { bucket: "signin-sends", max: 30, windowSeconds: 24 * 60 * 60 };
 
@@ -31,17 +33,21 @@ export async function requestSignIn(
   if (!email) return { answer: "invalid" };
   try {
     if (!(await takeLimit(deps.db, PER_VISITOR, input.ip, deps.now))) return { answer: "limited" };
-    if (!(await takeLimit(deps.db, PER_ADDRESS, email, deps.now))) return { answer: "limited" };
+    if (!(await takeLimit(deps.db, PER_ADDRESS, `${input.ip} ${email}`, deps.now))) return { answer: "limited" };
   } catch (err) {
     logFailure("sign-in: limits unavailable", err);
     return { answer: "unavailable" };
   }
-  return { answer: "sent", afterResponse: () => sendIfKnown(deps, email) };
+  return { answer: "sent", afterResponse: () => sendIfKnown(deps, email, input.ip) };
 }
 
-async function sendIfKnown(deps: SignInDeps, email: string): Promise<void> {
+async function sendIfKnown(deps: SignInDeps, email: string, ip: string): Promise<void> {
   try {
     if (!(await resolveViewer(deps.db, email, deps.ownerEmails))) return;
+    if (!(await takeLimit(deps.db, PER_VISITOR_DAY, ip, deps.now))) {
+      console.error("sign-in: one visitor reached the daily send limit");
+      return;
+    }
     if (!(await takeLimit(deps.db, PER_DAY, "all", deps.now))) {
       console.error("sign-in: daily send limit reached");
       return;
