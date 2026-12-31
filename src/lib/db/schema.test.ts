@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "@/lib/db/testing";
 import type { Tx } from "@/lib/db/types";
@@ -33,6 +34,25 @@ beforeAll(async () => {
       await tx.query(
         "insert into events (company_id, job_id, kind, actor_kind, actor_label) values ($1, $2, 'job_added', 'office', 'x')",
         [id, job],
+      );
+      const [{ id: extra }] = await tx.query<{ id: string }>(
+        `insert into extras (company_id, job_id, number, request, asked_by, logged_by)
+         values ($1, $2, 1, 'x', 'x', 'x') returning id`,
+        [id, job],
+      );
+      const hash = createHash("sha256").update(id).digest("hex");
+      await tx.query("insert into crew_links (company_id, job_id, token_hash) values ($1, $2, $3)", [id, job, hash]);
+      await tx.query(
+        "insert into confirmations (company_id, extra_id, version, token_hash, shown, expires_at) values ($1, $2, 1, $3, '{}', now())",
+        [id, extra, hash],
+      );
+      await tx.query(
+        "insert into billing_entries (company_id, extra_id, kind, amount_cents, dated) values ($1, $2, 'paid', 1, now())",
+        [id, extra],
+      );
+      await tx.query(
+        "insert into change_orders (extra_id, company_id, version, status, title, scope) values ($1, $2, 1, 'waiting', 'x', 'x')",
+        [extra, id],
       );
     }
     tables = await tx.query(
@@ -156,7 +176,14 @@ describe("database rules", () => {
 
   // None of these name the company in a WHERE: only the policy stands between
   // a forgetful query and another company's rows.
+  const X = "00000000-0000-4000-8000-0000000000ff";
+  const HASH = "f".repeat(64);
   const INSERTS: Record<string, string> = {
+    billing_entries: `insert into billing_entries (company_id, extra_id, kind, amount_cents, dated) values ($1, '${X}', 'paid', 1, now())`,
+    change_orders: `insert into change_orders (company_id, extra_id, version, status, title, scope) values ($1, '${X}', 1, 'x', 'x', 'x')`,
+    confirmations: `insert into confirmations (company_id, extra_id, version, token_hash, shown, expires_at) values ($1, '${X}', 1, '${HASH}', '{}', now())`,
+    crew_links: `insert into crew_links (company_id, job_id, token_hash) values ($1, '${X}', '${HASH}')`,
+    extras: `insert into extras (company_id, job_id, number, request, asked_by, logged_by) values ($1, '${X}', 9, 'x', 'x', 'x')`,
     office_users: "insert into office_users (company_id, email) values ($1, 'new@example.com')",
     gcs: "insert into gcs (company_id, name) values ($1, 'New')",
     jobs: `insert into jobs (company_id, gc_id, name, trade, time_zone) values ($1, '${GC_B}', 'New', 'hvac', 'UTC')`,

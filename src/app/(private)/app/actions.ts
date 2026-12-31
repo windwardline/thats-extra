@@ -61,10 +61,10 @@ function firstProblem(text: (name: string) => string): Problem | null {
   }
   if (!text("gcId")) return { field: "gcId", error: "Choose the general contractor, or add a new one." };
   if (text("gcId") === "new" && !nameSchema.safeParse(text("gcName")).success) {
-    return { field: "gcName", error: "Enter the general contractor's name, up to 120 characters." };
+    return { field: "gcName", error: "Enter the general contractor’s name, up to 120 characters." };
   }
   if (!Object.hasOwn(TRADE_LABELS, text("trade"))) return { field: "trade", error: "Choose a trade." };
-  if (!text("timeZone")) return { field: "timeZone", error: "Choose the job's time zone." };
+  if (!text("timeZone")) return { field: "timeZone", error: "Choose the job’s time zone." };
   return null;
 }
 

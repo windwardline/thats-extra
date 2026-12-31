@@ -100,11 +100,11 @@ describe("the owner page", () => {
     vi.stubEnv("VERCEL_URL", "wrong.example.com");
     expect(await inviteToCompany(companyId, form({ email: " Pat@Acme.com " }))).toEqual({
       done: "Added. No email was sent, so send them this:",
-      copy: "You have access to That's Extra for Test Electric. Sign in at https://thats-extra.windwardline.com/signin with pat@acme.com.",
+      copy: "You have access to That’s Extra for Test Electric. Sign in at https://thats-extra.windwardline.com/signin with pat@acme.com.",
     });
     expect(await inviteToCompany(companyId, form({ email: "pat@acme.com" }))).toMatchObject({ copy: expect.any(String) });
     expect(await inviteToCompany(companyId, form({ email: OWNER }))).toEqual({
-      error: "That address can't be added. It's already in use.",
+      error: "That address can’t be added. It’s already in use.",
     });
   });
 
@@ -112,7 +112,7 @@ describe("the owner page", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     at.db = { transaction: () => Promise.reject(new Error("secret-host sam@acme.com")) } satisfies Db;
     expect(await addCompany(form({ id: randomUUID(), name: "Acme" }))).toEqual({
-      error: "That didn't save. Try again in a few minutes.",
+      error: "That didn’t save. Try again in a few minutes.",
     });
     expect(JSON.stringify(logged.mock.calls)).not.toMatch(/secret-host|acme/);
     logged.mockRestore();

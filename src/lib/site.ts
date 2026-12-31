@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const SITE_NAME = "That's Extra";
+export const SITE_NAME = "That’s Extra";
 export const SITE_URL = "https://thats-extra.windwardline.com";
 
 /** Drawn by src/app/opengraph-image.tsx, which reads its text and size here. */
@@ -8,7 +8,7 @@ export const PREVIEW_IMAGE = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "Every “Can You Just...” Should Come With a Change Order.",
+  alt: "Every “can you just” should come with a change order.",
 };
 
 /** Title, canonical address and link-preview text for one page. */

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 
 // Covers every page below. None may set its own robots.
 export const metadata: Metadata = {
-  title: "That's Extra",
-  description: "Private pages for That's Extra offices.",
+  title: "That’s Extra",
+  description: "Private pages for That’s Extra offices.",
   robots: { index: false, follow: false },
 };
 

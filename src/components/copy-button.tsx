@@ -48,14 +48,14 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       type="button"
       onClick={copy}
       aria-label={`Copy ${label}`}
-      className="print-hidden inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 font-utility text-[0.6875rem] text-fog transition-colors hover:border-fog hover:text-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+      className="print-hidden inline-flex items-center gap-1.5 min-h-11 rounded border border-fog/60 px-3 text-sm font-medium text-bright transition-colors hover:border-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
     >
       {state === "copied" ? (
-        <Check className="size-3 text-amber" />
+        <Check className="size-4 text-amber" />
       ) : state === "failed" ? (
-        <X className="size-3 text-amber" />
+        <X className="size-4 text-amber" />
       ) : (
-        <Copy className="size-3" />
+        <Copy className="size-4" />
       )}
       {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy"}
     </button>

@@ -8,10 +8,10 @@ export function PrintButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className={`print-hidden ${buttonGhost} px-3 py-1.5 text-sm`}
+      className={`print-hidden ${buttonGhost} min-h-11 px-4 text-sm font-semibold`}
     >
       <Printer className="size-4" aria-hidden />
-      Print / Save PDF
+      Print or save PDF
     </button>
   );
 }

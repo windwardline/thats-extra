@@ -5,12 +5,12 @@ import type { OfficeUser } from "@/lib/office/people";
 
 export function PeopleList({ people, viewer }: { people: OfficeUser[]; viewer: OfficeViewer }) {
   return (
-    <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul className="divide-y divide-line border-y border-line">
       {people.map((person) => {
         const self = person.id === viewer.userId;
         return (
-          <li key={person.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-            <span className="min-w-0 break-all text-sm text-bright">
+          <li key={person.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+            <span className="min-w-0 break-all text-base text-bright">
               {person.email}
               {self ? <span className="text-fog"> (you)</span> : null}
             </span>

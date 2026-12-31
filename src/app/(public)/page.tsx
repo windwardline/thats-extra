@@ -1,258 +1,169 @@
-import { BadgeDollarSign, FileCheck2, Timer } from "lucide-react";
-import { Button, Card, Container, SectionHeading } from "@/components/ui";
-import { Reveal } from "@/components/reveal";
-import { WorkflowDiagram } from "@/components/workflow-diagram";
-import { SampleOutput } from "@/components/sample-output";
-import { MIDTOWN_SCENARIO } from "@/lib/sample-scenario";
-import { generateSamplePackage } from "@/lib/generator";
+import { LeakCalculator } from "@/components/leak-calculator";
+import { AnswerStamp, Sheet, TicketHead, Written } from "@/components/ticket";
+import { Button, Container } from "@/components/ui";
+import { firstName, formatWhen, linkMessage } from "@/lib/format";
+import { SAMPLE_ANSWERED_AT, SAMPLE_EXTRA, SAMPLE_JOB, SAMPLE_LOGGED_AT } from "@/lib/sample";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata = pageMetadata({
   path: "/",
-  title: "That's Extra — Every “Can You Just…” Has a Price.",
+  title: "That’s Extra: get extra work confirmed before you do it",
   description:
-    "That's Extra turns a foreman's field notes into a professional change request, while everyone still remembers who asked.",
+    "For electrical and HVAC subs. The foreman writes down the extra, the superintendent confirms it from a text, and the office gets a change order with the answer on it.",
 });
 
-const HERO_STEPS = [
-  { label: "Foreman" },
-  { label: "Field report" },
-  { label: "AI draft" },
-  { label: "Your review" },
-  { label: "Change request", accent: true },
-];
-
-const QUOTES = [
-  "“Can you just move those outlets?”",
-  "“Can you just shift this duct?”",
-  "“Can you just add one more receptacle?”",
-  "“While you're here…”",
-];
-
-const COST_CHAIN = [
-  "Nobody writes it down.",
-  "The photos live and die on the foreman's phone.",
-  "The labor hours evaporate from memory by Friday.",
-  "The material came off the truck, so it must have been free.",
-  "The PM reconstructs the whole thing three days later from a text thread.",
-  "The change request becomes an afterthought.",
-  "Extra work quietly becomes free work.",
-];
-
-const SOLUTION_STEPS = [
-  {
-    label: "The foreman files a field report",
-    detail: "What changed, who asked, and what it took.",
-  },
-  {
-    label: "AI drafts the change request",
-    detail: "It works only from what the report says.",
-  },
-  {
-    label: "You review it and send it",
-    detail: "That's Extra sends nothing on its own.",
-    accent: true,
-  },
-];
-
-const BENEFITS = [
-  {
-    icon: BadgeDollarSign,
-    title: "Bill the work you did",
-    copy: "Labor and material written down while the job is fresh, in a form you can send.",
-  },
-  {
-    icon: Timer,
-    title: "Give your PMs their evenings back",
-    copy: "They start from a finished draft, not a week-old text thread.",
-  },
-  {
-    icon: FileCheck2,
-    title: "Put it on paper",
-    copy: "A written request with labor and material spelled out is harder to wave off than a memory.",
-  },
-];
+const h2 = "font-display text-3xl font-bold leading-[1.05] text-bright sm:text-5xl";
+const when = (at: string) => formatWhen(at, SAMPLE_JOB.timeZone);
+const asker = firstName(SAMPLE_EXTRA.askedBy);
 
 export default function Home() {
-  const pkg = generateSamplePackage(MIDTOWN_SCENARIO);
-
   return (
     <>
-      {/* 1 — Hero */}
-      <section className="border-b border-line">
-        <Container className="grid gap-14 py-20 lg:grid-cols-[3fr_2fr] lg:items-center lg:py-28">
-          <div>
-            <p className="font-utility text-xs uppercase tracking-[0.2em] text-amber">
-              Margin Recovery for Specialty Trades
-            </p>
-            <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight text-bright sm:text-5xl lg:text-6xl">
-              Every &ldquo;Can You Just...&rdquo; Should Come With a Change Order.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-fog">
-              That&apos;s Extra turns a foreman&apos;s field notes into a professional change
-              request, while everyone still remembers who asked.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button href="/demo">Try the demo</Button>
-              <Button href="/demo?sample=1" variant="ghost">
-                See it with a sample job
-              </Button>
-            </div>
-          </div>
-          <Card className="lg:justify-self-end">
-            <p className="mb-5 font-utility text-xs uppercase tracking-[0.2em] text-fog">
-              From request to paperwork
-            </p>
-            <WorkflowDiagram steps={HERO_STEPS} />
-          </Card>
-        </Container>
-      </section>
-
-      {/* 2 — Problem */}
-      <section className="border-b border-line">
-        <Container className="py-20 lg:py-24">
-          <Reveal>
-            <SectionHeading
-              eyebrow="The Problem"
-              title="The Most Expensive Words on a Jobsite."
-              lede="They never sound expensive. That's the trick."
-            />
-          </Reveal>
-          <Reveal className="mt-8 flex flex-wrap gap-3">
-            {QUOTES.map((quote) => (
-              <span
-                key={quote}
-                className="rounded-full border border-line bg-surface px-4 py-2 text-sm text-bright"
-              >
-                {quote}
-              </span>
-            ))}
-          </Reveal>
-          <Reveal className="mt-10">
-            <ol className="max-w-2xl space-y-3">
-              {COST_CHAIN.map((line, i) => (
-                <li key={line} className="flex items-baseline gap-4">
-                  <span className="font-utility text-xs text-fog">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="text-base text-bright">{line}</span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-10 max-w-2xl border-l-2 border-amber pl-5 text-lg font-medium leading-relaxed text-bright">
-              You did the work, bought the material and stayed late. The only thing you
-              didn&apos;t do was get paid.
-            </p>
-          </Reveal>
-        </Container>
-      </section>
-
-      {/* 3 — Solution */}
-      <section className="border-b border-line bg-surface/40">
-        <Container className="py-20 lg:py-24">
-          <Reveal>
-            <SectionHeading
-              eyebrow="The Fix"
-              title="From &ldquo;can you just&rdquo; to &ldquo;sign right here.&rdquo;"
-              lede="Three steps from the request to the paperwork."
-            />
-          </Reveal>
-          <Reveal className="mt-12 max-w-2xl">
-            <WorkflowDiagram steps={SOLUTION_STEPS} />
-          </Reveal>
-        </Container>
-      </section>
-
-      {/* 4 — Demo scenario */}
-      <section className="border-b border-line bg-surface/40">
-        <Container className="py-20 lg:py-24">
-          <Reveal>
-            <SectionHeading
-              eyebrow="See It Work"
-              title="A revised ceiling plan moved twelve fixtures."
-              lede={`${MIDTOWN_SCENARIO.companyName} gets a revised RCP after rough-in on the ${MIDTOWN_SCENARIO.projectName}. Here's the field report — and the change request it becomes.`}
-            />
-          </Reveal>
-          <Reveal className="mt-10 grid gap-8 lg:grid-cols-[2fr_3fr]">
-            <Card className="h-fit min-w-0 break-words">
-              <p className="font-utility text-xs uppercase tracking-[0.2em] text-fog">
-                Field Report — {MIDTOWN_SCENARIO.submittedBy}
-              </p>
-              <dl className="mt-4 space-y-4 text-sm">
-                <div>
-                  <dt className="font-utility text-xs uppercase tracking-wider text-amber">Who asked</dt>
-                  <dd className="mt-1 text-bright">{MIDTOWN_SCENARIO.requestedBy}</dd>
-                </div>
-                <div>
-                  <dt className="font-utility text-xs uppercase tracking-wider text-amber">Condition</dt>
-                  <dd className="mt-1 leading-relaxed text-bright">{MIDTOWN_SCENARIO.description}</dd>
-                </div>
-                <div>
-                  <dt className="font-utility text-xs uppercase tracking-wider text-amber">Labor</dt>
-                  <dd className="mt-1 leading-relaxed text-bright">{MIDTOWN_SCENARIO.laborImpact}</dd>
-                </div>
-                <div>
-                  <dt className="font-utility text-xs uppercase tracking-wider text-amber">Material</dt>
-                  <dd className="mt-1 leading-relaxed text-bright">{MIDTOWN_SCENARIO.materialImpact}</dd>
-                </div>
-                <div>
-                  <dt className="font-utility text-xs uppercase tracking-wider text-amber">Urgency</dt>
-                  <dd className="mt-1 text-bright">{MIDTOWN_SCENARIO.urgency}</dd>
-                </div>
-              </dl>
-            </Card>
-            <div className="min-w-0">
-              <SampleOutput pkg={pkg} source="sample" letterOnly />
-              <p className="mt-4 text-right">
-                <a
-                  href="/demo?sample=1"
-                  className="text-sm font-medium text-amber transition-colors hover:text-amber-deep"
-                >
-                  Run it yourself →
-                </a>
-              </p>
-            </div>
-          </Reveal>
-        </Container>
-      </section>
-
-      {/* 5 — Benefits */}
-      <section className="border-b border-line">
-        <Container className="py-20 lg:py-24">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Why It Pays"
-              title="Built for the people who actually build things."
-            />
-          </Reveal>
-          <div className="mt-12 grid gap-6 sm:grid-cols-3">
-            {BENEFITS.map((benefit) => (
-              <Reveal key={benefit.title}>
-                <Card className="h-full">
-                  <benefit.icon className="size-5 text-amber" aria-hidden />
-                  <h3 className="mt-4 font-display text-base font-semibold text-bright">
-                    {benefit.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-fog">{benefit.copy}</p>
-                </Card>
-              </Reveal>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* 6 — CTA band */}
       <section>
-        <Container className="py-20 text-center lg:py-28">
-          <Reveal>
-            <h2 className="mx-auto max-w-2xl font-display text-3xl font-semibold tracking-tight text-bright sm:text-4xl">
-              The next &ldquo;can you just...&rdquo; is coming. Be ready for it.
-            </h2>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Button href="/demo">Try the demo</Button>
-              <Button href="/demo?sample=1" variant="ghost">
-                See it with a sample job
+        <Container className="grid gap-x-14 gap-y-10 pb-12 pt-8 sm:pt-16 lg:grid-cols-[1fr_29rem] lg:items-center lg:pb-24 lg:pt-20">
+          <div>
+            <h1 className="max-w-[13ch] font-display text-[2.75rem] font-bold leading-[0.98] tracking-[-0.015em] text-bright sm:text-7xl">
+              Every &ldquo;can you just&rdquo; should come with a change order.
+            </h1>
+            <p className="mt-6 max-w-[34rem] text-base leading-relaxed text-bright sm:text-xl sm:leading-relaxed">
+              Your foreman writes down the extra and who asked for it. The superintendent confirms it from a text. Your office
+              gets a change order with that answer printed on it.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button href="/demo">Try it as all three</Button>
+              <Button href="/how-it-works" variant="ghost">
+                How it works
               </Button>
             </div>
-          </Reveal>
+            <p className="mt-4 text-sm text-fog">Takes a minute. Nothing to sign up for.</p>
+          </div>
+          <div className="sheet-stack">
+            <Sheet>
+              <TicketHead company={SAMPLE_JOB.company} job={SAMPLE_JOB.job} number={SAMPLE_JOB.number} />
+              <dl className="mt-3 space-y-2.5">
+                <Written label="Extra work requested" large>
+                  {SAMPLE_EXTRA.request}
+                </Written>
+                <div className="grid grid-cols-2 gap-x-5 gap-y-2.5">
+                  <Written label="Asked for by">{SAMPLE_EXTRA.askedBy}</Written>
+                  <Written label="Where">{SAMPLE_EXTRA.location}</Written>
+                </div>
+                <Written label="Written down by">
+                  {SAMPLE_EXTRA.loggedBy}, {when(SAMPLE_LOGGED_AT)}
+                </Written>
+              </dl>
+              <div className="mt-5 flex justify-end pr-2">
+                <AnswerStamp answer="confirmed" name={SAMPLE_EXTRA.askedBy} when={when(SAMPLE_ANSWERED_AT)} lands />
+              </div>
+            </Sheet>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-t border-line bg-surface">
+        <Container className="py-11 sm:py-16 lg:py-24">
+          <h2 className={`${h2} max-w-[18ch]`}>By Friday, nobody remembers who asked.</h2>
+          <div className="mt-6 grid gap-x-14 gap-y-5 text-base leading-relaxed sm:text-lg sm:leading-relaxed text-bright lg:grid-cols-2">
+            <p>
+              The superintendent says it walking past. Your crew does it, because the ceiling closes tomorrow. The material comes
+              off the truck. Three weeks later your PM is putting it back together from a text thread, and the GC asks who
+              approved it.
+            </p>
+            <p>
+              The work was real and so was the ask. What’s missing is one line, from the person who asked, on the day they
+              asked. That’s the only thing this does, and it does it while they’re still standing there.
+            </p>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-t border-line">
+        <Container className="py-11 sm:py-16 lg:py-24">
+          <h2 className={h2}>One ticket, three copies.</h2>
+          <p className="mt-4 max-w-prose text-base leading-relaxed sm:text-lg sm:leading-relaxed text-bright">
+            Like the pad in the truck, except the second copy answers back.
+          </p>
+          <div className="mt-10 grid gap-x-7 gap-y-12 lg:grid-cols-[1fr_1.12fr_1fr]">
+            <div>
+              <h3 className="font-display text-2xl font-bold text-bright">Pink is the foreman’s</h3>
+              <p className="mb-5 mt-1 text-base leading-relaxed text-bright">
+                A link on their phone. What, who and where, in about the time it takes to argue about it.
+              </p>
+              <Sheet copy="field">
+                <dl className="space-y-2.5">
+                  <Written label="What did they ask you to do?">{SAMPLE_EXTRA.request}</Written>
+                  <Written label="Who asked?">{SAMPLE_EXTRA.askedBy}</Written>
+                  <Written label="Crew and hours, to price it">{SAMPLE_EXTRA.labor}</Written>
+                </dl>
+              </Sheet>
+            </div>
+            <div className="lg:mt-14">
+              <h3 className="font-display text-2xl font-bold text-bright">Canary goes to the GC</h3>
+              <p className="mb-5 mt-1 text-base leading-relaxed text-bright">
+                {asker} gets it as a text from your foreman, and answers on the spot. No account, no app.
+              </p>
+              <Sheet copy="gc">
+                <p className="break-words text-base leading-relaxed">
+                  {linkMessage({ ...SAMPLE_JOB, request: SAMPLE_EXTRA.request }, "")}
+                </p>
+                <div aria-hidden className="mt-4 space-y-2 text-center text-base font-semibold">
+                  <p className="rounded bg-amber-fill px-4 py-3 text-on-amber">Yes, I asked for this</p>
+                  <p className="rounded border border-fog/60 px-4 py-3">That’s not right</p>
+                </div>
+              </Sheet>
+            </div>
+            <div className="lg:mt-28">
+              <h3 className="font-display text-2xl font-bold text-bright">White is the office’s</h3>
+              <p className="mb-5 mt-1 text-base leading-relaxed text-bright">
+                A change order ready to price, and a running count of what’s sent, approved and paid.
+              </p>
+              <Sheet>
+                <p className="font-display text-xl font-bold leading-tight">Relocate 12 light fixtures, level 3</p>
+                <p className="mt-3 flex items-baseline justify-between border-y border-line py-2 font-semibold">
+                  Amount requested <span className="font-display text-xl font-bold">$1,850</span>
+                </p>
+                <div className="mt-4">
+                  <AnswerStamp answer="confirmed" name={SAMPLE_EXTRA.askedBy} when={when(SAMPLE_ANSWERED_AT)} />
+                </div>
+              </Sheet>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-t border-line bg-surface">
+        <Container className="py-11 sm:py-16 lg:py-24">
+          <h2 className={`${h2} max-w-[20ch]`}>What &ldquo;can you just&rdquo; costs you.</h2>
+          <p className="mb-10 mt-4 max-w-prose text-base leading-relaxed sm:text-lg sm:leading-relaxed text-bright">
+            Put in your own numbers. It’s only multiplication, and we don’t keep it.
+          </p>
+          <LeakCalculator />
+        </Container>
+      </section>
+
+      <section className="border-t border-line">
+        <Container className="grid gap-x-14 gap-y-8 py-16 lg:grid-cols-[1fr_1fr] lg:py-24">
+          <h2 className={`${h2} max-w-[14ch]`}>A yes is not a signature.</h2>
+          <div className="space-y-5 text-base leading-relaxed sm:text-lg sm:leading-relaxed text-bright">
+            <p>
+              A confirmation says who asked for the work, what they asked for, and when they said so. It doesn’t approve a
+              price, and it doesn’t change the contract. The page tells the superintendent that too, which is why they’ll
+              press the button.
+            </p>
+            <p>
+              Your contract may still want written notice by a certain day. Send it. Now it has the superintendent’s own
+              answer attached.
+            </p>
+          </div>
+        </Container>
+      </section>
+
+      <section className="border-t border-line bg-canary text-on-amber">
+        <Container className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-12 lg:py-16">
+          <h2 className="max-w-[22ch] font-display text-3xl font-bold leading-tight sm:text-4xl">
+            Somebody is about to say &ldquo;while you’re here.&rdquo;
+          </h2>
+          <Button href="/demo">Try the demo</Button>
         </Container>
       </section>
     </>

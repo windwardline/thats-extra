@@ -1,12 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { alt } from "@/app/opengraph-image";
 import { metadata as demo } from "@/app/(public)/demo/page";
 import { metadata as home } from "@/app/(public)/page";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { metadata as workflow } from "@/app/(public)/workflow/page";
-import { NAV } from "@/lib/nav";
+import { metadata as how } from "@/app/(public)/how-it-works/page";
+import { metadata as privacy } from "@/app/(public)/privacy/page";
+import { NAV, PRIVACY } from "@/lib/nav";
 import { SITE_URL, pageMetadata } from "@/lib/site";
+
+vi.mock("@/app/(public)/demo/actions", () => ({ draftForDemo: vi.fn() }));
 
 describe("site metadata", () => {
   it("gives each page its own canonical address and preview text", () => {
@@ -16,7 +19,7 @@ describe("site metadata", () => {
       title: "Demo",
       description: "Try it.",
       url: "/demo",
-      siteName: "That's Extra",
+      siteName: "That’s Extra",
     });
     expect(m.twitter).toMatchObject({ card: "summary_large_image" });
   });
@@ -31,7 +34,7 @@ describe("site metadata", () => {
   });
 
   it("is used by every page, each with its own address", () => {
-    for (const [path, m] of Object.entries({ "/": home, "/demo": demo, "/workflow": workflow })) {
+    for (const [path, m] of Object.entries({ "/": home, "/demo": demo, "/how-it-works": how, "/privacy": privacy })) {
       expect(m.alternates?.canonical, path).toBe(path);
       expect(m.openGraph?.images, path).toHaveLength(1);
     }
@@ -41,6 +44,7 @@ describe("site metadata", () => {
     expect(sitemap().map((p) => p.url)).toEqual([
       `${SITE_URL}/`,
       ...NAV.map((n) => `${SITE_URL}${n.href}`),
+      `${SITE_URL}${PRIVACY.href}`,
     ]);
   });
 

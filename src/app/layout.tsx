@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Sora } from "next/font/google";
+import { Barlow, Barlow_Semi_Condensed } from "next/font/google";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const sora = Sora({ variable: "--font-sora", subsets: ["latin"] });
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
+// Drawn from California's highway signs and licence plates.
+const barlow = Barlow({ variable: "--font-barlow", subsets: ["latin"], weight: ["400", "500", "600"] });
+const condensed = Barlow_Semi_Condensed({ variable: "--font-barlow-condensed", subsets: ["latin"], weight: ["600", "700"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "That's Extra — Every “Can You Just…” Has a Price.",
+  title: "That’s Extra",
   description:
-    "That's Extra turns a foreman's field notes into a professional change request, while everyone still remembers who asked.",
+    "Extra work on a construction job, written down and confirmed by the person who asked for it.",
 };
 
 export default function RootLayout({
@@ -22,7 +22,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${sora.variable} ${inter.variable} ${jetbrains.variable} h-full antialiased`}
+      className={`${barlow.variable} ${condensed.variable} h-full antialiased`}
     >
       <head>
         <script

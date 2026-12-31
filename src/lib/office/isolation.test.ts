@@ -4,16 +4,25 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "@/lib/db/testing";
 import * as companies from "@/lib/office/companies";
+import * as billing from "@/lib/office/billing";
+import * as changeOrders from "@/lib/office/change-orders";
+import * as extras from "@/lib/office/extras";
 import * as gcs from "@/lib/office/gcs";
 import * as jobs from "@/lib/office/jobs";
 import * as people from "@/lib/office/people";
+import type { Extra } from "@/lib/extras/extras";
 import type { OfficeActor, OwnerActor } from "@/lib/office/result";
 
 // Company A tries every office function with company B's ids. The list of
 // functions comes from the folder, so a new one fails here until it has a case.
 
 const NOT_FOR_OFFICES = [
-  "normalizeEmail", // these six touch no records themselves
+  "describe", // these touch no records themselves
+  "totals",
+  "billingStatus",
+  "toCsv",
+  "isOutOfDate",
+  "normalizeEmail",
   "invitation",
   "zoneLabel",
   "ok",
@@ -29,10 +38,16 @@ const NOT_FOR_OFFICES = [
 const owner: OwnerActor = { kind: "owner", email: "owner@example.com" };
 const refused = { ok: false, reason: "not_found" };
 
-type Side = { actor: OfficeActor; gc: gcs.Gc; job: jobs.Job };
+type Side = { actor: OfficeActor; gc: gcs.Gc; job: jobs.Job; extra: Extra; entryId: string };
 let t: TestDb;
 let a: Side;
 let b: Side;
+
+const logged = (by: string) => ({
+  request: `Asked of ${by}`, askedBy: by, location: "", loggedBy: by, labor: "", material: "", started: false,
+});
+const entry = { kind: "submitted" as const, cents: 5, dated: "2027-01-02", note: "" };
+const order = { title: "Order", scope: "Work", labor: "", material: "", schedule: "", cents: null };
 
 async function side(name: string): Promise<Side> {
   const companyId = randomUUID();
@@ -46,7 +61,13 @@ async function side(name: string): Promise<Side> {
   const input = { name: `${name} job`, gcId: gc.value.id, trade: "hvac" as const, timeZone: "UTC" };
   const job = await jobs.addJob(t.app, actor, randomUUID(), input);
   if (!job.ok) throw new Error(job.reason);
-  return { actor, gc: gc.value, job: job.value };
+  const extra = await extras.logExtra(t.app, actor, job.value.id, randomUUID(), logged(name));
+  if (!extra.ok) throw new Error(extra.reason);
+  const entryId = randomUUID();
+  await billing.addBilling(t.app, actor, extra.value.id, entryId, entry);
+  await changeOrders.saveChangeOrder(t.app, actor, extra.value.id, { version: 1, status: "not_sent" }, order);
+  await extras.makeCrewLink(t.app, actor, job.value.id);
+  return { actor, gc: gc.value, job: job.value, extra: extra.value, entryId };
 }
 
 const everythingOfB = () =>
@@ -54,6 +75,11 @@ const everythingOfB = () =>
     users: await tx.query("select * from office_users where company_id = $1 order by id", [b.actor.companyId]),
     gcs: await tx.query("select * from gcs where company_id = $1 order by id", [b.actor.companyId]),
     jobs: await tx.query("select * from jobs where company_id = $1 order by id", [b.actor.companyId]),
+    extras: await tx.query("select * from extras where company_id = $1 order by id", [b.actor.companyId]),
+    links: await tx.query("select * from crew_links where company_id = $1 order by id", [b.actor.companyId]),
+    confirmations: await tx.query("select * from confirmations where company_id = $1 order by id", [b.actor.companyId]),
+    billing: await tx.query("select * from billing_entries where company_id = $1 order by id", [b.actor.companyId]),
+    orders: await tx.query("select * from change_orders where company_id = $1 order by extra_id", [b.actor.companyId]),
     events: await tx.query("select * from events where company_id = $1 order by id", [b.actor.companyId]),
   }));
 
@@ -101,6 +127,57 @@ const cases: Record<string, () => Promise<void>> = {
   },
   setJobClosed: async () => {
     expect(await jobs.setJobClosed(t.app, a.actor, b.job.id, true)).toEqual(refused);
+  },
+  listExtras: async () => {
+    expect(await extras.listExtras(t.app, a.actor, b.job.id)).toEqual([]);
+  },
+  getExtra: async () => {
+    expect(await extras.getExtra(t.app, a.actor, b.extra.id)).toBeNull();
+  },
+  logExtra: async () => {
+    expect(await extras.logExtra(t.app, a.actor, b.job.id, randomUUID(), logged("A"))).toEqual(refused);
+    expect(await extras.logExtra(t.app, a.actor, a.job.id, b.extra.id, logged("A"))).toEqual(refused);
+  },
+  sendExtra: async () => {
+    expect(await extras.sendExtra(t.app, a.actor, b.extra.id, new Date())).toEqual(refused);
+  },
+  reviseExtra: async () => {
+    expect(await extras.reviseExtra(t.app, a.actor, b.extra.id, 1, logged("A"))).toEqual(refused);
+  },
+  saveNotes: async () => {
+    expect(await extras.saveNotes(t.app, a.actor, b.extra.id, { labor: "x", material: "", started: true })).toEqual(refused);
+  },
+  voidExtra: async () => {
+    expect(await extras.voidExtra(t.app, a.actor, b.extra.id, "Because")).toEqual(refused);
+  },
+  crewLinkSince: async () => {
+    expect(await extras.crewLinkSince(t.app, a.actor, b.job.id)).toBeNull();
+  },
+  makeCrewLink: async () => {
+    expect(await extras.makeCrewLink(t.app, a.actor, b.job.id)).toEqual(refused);
+  },
+  listBilling: async () => {
+    expect(await billing.listBilling(t.app, a.actor, b.extra.id)).toEqual([]);
+  },
+  addBilling: async () => {
+    expect(await billing.addBilling(t.app, a.actor, b.extra.id, randomUUID(), entry)).toEqual(refused);
+    expect(await billing.addBilling(t.app, a.actor, a.extra.id, b.entryId, entry)).toEqual(refused);
+  },
+  strikeBilling: async () => {
+    expect(await billing.strikeBilling(t.app, a.actor, b.extra.id, b.entryId)).toEqual(refused);
+    expect(await billing.strikeBilling(t.app, a.actor, a.extra.id, b.entryId)).toEqual(refused);
+  },
+  summarizeJobs: async () => {
+    expect((await billing.summarizeJobs(t.app, a.actor)).map((s) => s.jobId)).toEqual([a.job.id]);
+  },
+  exportRows: async () => {
+    expect((await billing.exportRows(t.app, a.actor)).map((r) => r.request)).toEqual(["Asked of Alpha"]);
+  },
+  getChangeOrder: async () => {
+    expect(await changeOrders.getChangeOrder(t.app, a.actor, b.extra.id)).toBeNull();
+  },
+  saveChangeOrder: async () => {
+    expect(await changeOrders.saveChangeOrder(t.app, a.actor, b.extra.id, { version: 1, status: "not_sent" }, order)).toEqual(refused);
   },
 };
 

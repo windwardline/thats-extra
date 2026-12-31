@@ -1,37 +1,36 @@
 import Link from "next/link";
-import { Container } from "@/components/ui";
-import { NAV } from "@/lib/nav";
 import { ThemeLamp } from "@/components/theme-lamp";
+import { Container } from "@/components/ui";
+import { Wordmark } from "@/components/wordmark";
+import { FOOTER_NAV } from "@/lib/nav";
+
+const link = "inline-flex min-h-11 items-center text-base text-bright underline-offset-4 hover:underline";
 
 export function SiteFooter() {
   return (
-    <footer className="print-hidden border-t border-line bg-surface">
-      <Container className="flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between">
+    <footer className="print-hidden border-t border-line">
+      <Container className="flex flex-wrap items-start justify-between gap-x-12 gap-y-6 py-10">
         <div>
-          <p className="font-display text-base font-bold text-bright">
-            THAT&apos;S EXTRA<span className="text-amber">.</span>
-          </p>
-          <p className="mt-1 text-sm text-fog">
-            Every &ldquo;Can You Just...&rdquo; Has a Price.
+          <Wordmark />
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-fog">
+            For electrical and HVAC subcontractors. Designed and built by{" "}
+            <a href="https://windwardline.com" className="text-bright underline underline-offset-2">
+              Michael Peacock
+            </a>
+            .
           </p>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-5">
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="inline-flex min-h-11 items-center text-sm text-fog transition-colors hover:text-bright"
-            >
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
+          {FOOTER_NAV.map((item) => (
+            <Link key={item.href} href={item.href} className={link}>
               {item.label}
             </Link>
           ))}
+          <a href="https://github.com/windwardline/thats-extra" className={link}>
+            Source
+          </a>
         </nav>
-        <div>
-          <ThemeLamp />
-          <p className="mt-1 font-utility text-xs text-fog">
-            Built for the trades. © 2026 That&apos;s Extra.
-          </p>
-        </div>
+        <ThemeLamp />
       </Container>
     </footer>
   );

@@ -1,4 +1,4 @@
-import { groqBaseUrl, groqModel } from "@/lib/groq";
+import { groqBaseUrl, groqModel } from "@/lib/draft";
 
 export type AiHealth = {
   status: 200 | 503;

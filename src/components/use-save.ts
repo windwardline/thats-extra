@@ -14,14 +14,14 @@ export function withId(last: string | null, data: FormData): string {
   return id;
 }
 
-/** Runs a Server Action, and answers when the connection drops. */
-export async function saveOnce(save: () => Promise<FormState>): Promise<FormState> {
+/** Runs a Server Action, and answers with `lost` when the connection drops. */
+export async function saveOnce<T>(save: () => Promise<T>, lost: string = NO_CONNECTION): Promise<T | { error: string; field?: string }> {
   try {
     return await save();
   } catch (err) {
     unstable_rethrow(err);
     console.error(err);
-    return { error: NO_CONNECTION };
+    return { error: lost };
   }
 }
 
@@ -29,8 +29,13 @@ export async function saveOnce(save: () => Promise<FormState>): Promise<FormStat
  * Sends a form without React's own form reset, which would empty it after a
  * failed save. It is emptied here, and only once the save worked.
  */
-export function useSave(save: (data: FormData) => Promise<FormState>) {
-  const [state, setState] = useState<FormState>(null);
+export function useSave<T extends object | null = FormState>(
+  save: (data: FormData) => Promise<T>,
+  onSaved?: (answer: T) => void,
+  /** A form that edits a record keeps what it shows. */
+  { keep = false }: { keep?: boolean } = {},
+) {
+  const [state, setState] = useState<T | { error: string; field?: string } | null>(null);
   const [pending, start] = useTransition();
   const id = useRef<string | null>(null);
 
@@ -44,12 +49,14 @@ export function useSave(save: (data: FormData) => Promise<FormState>) {
       const next = await saveOnce(() => save(data));
       setState(next);
       if (next && "error" in next) {
-        const field = next.field && form.elements.namedItem(next.field);
-        const target = field instanceof HTMLElement ? field : form.querySelector<HTMLElement>("input:not([type=hidden])");
+        const name = (next as { field?: string }).field ?? "";
+        const field = form.elements.namedItem(name);
+        const target = field instanceof HTMLElement ? field : form.querySelector<HTMLElement>("input:not([type=hidden]), textarea");
         target?.focus();
       } else {
         id.current = null;
-        form.reset();
+        if (!keep) form.reset();
+        onSaved?.(next as T);
       }
     });
   }

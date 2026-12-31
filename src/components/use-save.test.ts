@@ -6,7 +6,7 @@ describe("saveOnce", () => {
   it("reports a dropped connection as a failed save, so the form keeps what was typed", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const answer = await saveOnce(() => Promise.reject(new TypeError("Failed to fetch")));
-    expect(answer).toEqual({ error: "That didn't save. Check your connection, then try again." });
+    expect(answer).toEqual({ error: "That didn’t save. Check your connection, then try again." });
     logged.mockRestore();
   });
 

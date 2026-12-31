@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { checkAiHealth } from "@/lib/ai-health";
-import { DEFAULT_MODEL } from "@/lib/groq";
+import { DEFAULT_MODEL } from "@/lib/draft";
 
 const answer = (status: number) => vi.fn().mockResolvedValue(new Response("{}", { status }));
 

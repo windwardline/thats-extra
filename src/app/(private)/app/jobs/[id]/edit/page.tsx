@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { listGcs } from "@/lib/office/gcs";
 import { getJob } from "@/lib/office/jobs";
 
-export const metadata: Metadata = { title: "Correct details — That's Extra" };
+export const metadata: Metadata = { title: "Correct details: That’s Extra" };
 
 export default async function EditJobPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireOffice();

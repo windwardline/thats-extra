@@ -52,7 +52,7 @@ export function FieldForm({
         {done ? <p className="mt-2">{done.done}</p> : null}
       </div>
       {done?.copy ? (
-        <div className="mt-2 rounded-md border border-line bg-ink p-3">
+        <div className="mt-2 rounded border border-line bg-ink p-3">
           <p className="mb-2 break-words text-sm leading-relaxed text-bright">{done.copy}</p>
           <CopyButton text={done.copy} label="the message" />
         </div>

@@ -8,7 +8,7 @@ import { requireOwner } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { listCompanies } from "@/lib/office/companies";
 
-export const metadata: Metadata = { title: "Companies — That's Extra" };
+export const metadata: Metadata = { title: "Companies: That’s Extra" };
 
 export default async function OwnerPage() {
   const owner = await requireOwner();
@@ -18,7 +18,7 @@ export default async function OwnerPage() {
       <PrivateHeader viewer={owner} />
       <Container className="flex-1 py-8">
         <main className="max-w-3xl">
-          <h1 tabIndex={-1} className="font-display text-2xl font-semibold tracking-tight text-bright">Companies</h1>
+          <h1 tabIndex={-1} className="font-display text-2xl font-bold leading-tight text-bright">Companies</h1>
           <div className="mt-6">
             <FieldForm action={addCompany} name="name" label="Company name" button="Add company" maxLength={120} />
           </div>

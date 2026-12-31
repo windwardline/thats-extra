@@ -1,96 +1,73 @@
 # That's Extra
 
-Live: **[thats-extra.windwardline.com](https://thats-extra.windwardline.com)**
+Live: **[thats-extra.windwardline.com](https://thats-extra.windwardline.com)**. The
+[demo](https://thats-extra.windwardline.com/demo) needs no account.
 
-![That's Extra's hero in its dark-first theme: Every "Can You Just…" Should Come With a Change Order — beside the five steps from request to paperwork](docs/readme-hero.png)
+![The home page: "Every 'can you just' should come with a change order," beside a filled-in ticket stamped with the superintendent's answer](docs/readme-hero.png)
 
-**Every "Can You Just..." Has a Price.**
+Electrical and HVAC subcontractors do extra work because a superintendent asked for it in passing.
+Weeks later nobody remembers who asked, and it goes unpaid. That's Extra gets the answer while
+everyone is still standing there.
 
-That's Extra helps commercial electrical and HVAC subcontractors bill the extra work they are
-asked to do. A foreman files a field report, AI drafts a change request from it, and the office
-reviews and sends it. Today the site is a public demo of the drafting step: it saves nothing and
-sends nothing.
+1. **The foreman** opens the job's link and writes down what was asked for, who asked, and where.
+2. **The superintendent** gets a text from the foreman's own phone, with a link to one page, and
+   answers "Yes, I asked for this" or "That's not right."
+3. **The office** gets a change order with that answer printed from the record, sets the price, and
+   tracks what was submitted, approved and paid.
 
-## Architecture
+Only the office has an account. A confirmation records who asked for the work. It does not approve a
+price or change a contract, and the page says so above the button.
 
-| Route | Purpose |
+## How it holds up
+
+- **An answer belongs to exact words.** Each request is a numbered version. Correcting one makes a new
+  version that needs a new answer, and the old wording, answer and reason stay.
+- **History only grows.** The app's database role can add events and can't change or delete them.
+- **Companies are kept apart by the database.** Every query runs under Postgres row-level security, set
+  per transaction. A query that forgets its company finds nothing. Tests try to cross from one company
+  to another through every table and every office function.
+- **Links are secrets.** 24 random bytes, stored only as a SHA-256 fingerprint. A new link retires the
+  old one, and the phone that made a link can't answer it.
+- **AI writes two fields and proves nothing.** It words the title and the description of the work. A
+  draft is thrown away if it adds a number, a price or a claim that someone agreed, or drops an
+  equipment tag, and the foreman's own words are used. Who asked and what they answered never pass
+  through it.
+- **It says what it doesn't do.** Nobody's identity is checked. The office sees the name typed, the time,
+  the network address and the browser.
+
+## Routes
+
+| Route | Who it is for |
 |---|---|
-| `/` | Landing page — hero, problem, three steps, a sample report and the letter it becomes, benefits |
-| `/demo` | Field report form → generated change request package (`?sample=1` prefills the Midtown scenario) |
-| `/workflow` | How It Works: what goes into each step and what comes out |
-| `/sitemap.xml`, `/robots.txt`, `/opengraph-image` | Search and link previews, built from `src/lib/nav.ts` and `src/lib/site.ts` |
-| `POST /api/generate` | Change request generation — Groq with deterministic fallback |
-| `/signin`, `/signin/confirm` | Sign-in by emailed link |
-| `/app` | A company's jobs and people, for its office |
-| `/owner` | Companies and who has access, for whoever runs the site |
-| `GET /api/health` | Whether production can reach its model and database: 200, or 503 with what failed |
+| `/`, `/how-it-works`, `/privacy` | Anyone |
+| `/demo` | Anyone. The product's own screens, playing all three people. Nothing is saved |
+| `/j/[token]` | A foreman: log an extra and send it |
+| `/c/[token]` | A superintendent: confirm or dispute one extra |
+| `/app` | An office: jobs, extras, change orders, billing, people, spreadsheet download |
+| `/owner` | Whoever runs the site: companies and invitations |
+| `/signin` | Sign-in by emailed link |
+| `/api/health` | Whether production can reach its model and database: 200, or 503 naming what failed |
 
-`/proposal` and `/contract` were template pages. They now redirect home.
+Next.js (App Router), React, TypeScript, Tailwind CSS v4, zod, Postgres and sign-in on Supabase, Groq for
+drafts, Vercel. The server talks to the database; the browser never does.
 
-**Limits.** `/api/generate` is public, so it calls nothing but the model and it is bounded: every
-field has a maximum length, bodies over 32,000 characters are refused, and each visitor gets five
-live drafts per ten minutes and ten a day, with 40 a day overall. Past a limit the sample generator
-answers. A few callers can still use up the overall cap. The counts live in server memory, so each
-running instance keeps its own.
-
-**Generation flow:**
-
-```
-Form (zod-validated) → POST /api/generate
-                          ├─ invalid body ──────────────→ 400
-                          ├─ GROQ_API_KEY set and visitor within the live limit?
-                          │    ├─ yes → Groq (15s timeout, JSON schema-validated)
-                          │    │          ├─ ok ────────→ 200 { source: "groq", pkg }
-                          │    │          └─ any error ─→ falls through ↓
-                          │    └─ no ─────────────────────↓
-                          └─ deterministic generator ───→ 200 { source: "sample", pkg }
-```
-
-**A failed model call never breaks the demo.** The fallback generator (`src/lib/generator.ts`) is pure and
-deterministic — it builds a realistic, trade-aware package from the actual form inputs with
-no network, no clock, no randomness. The UI reports the source honestly: an amber **Live AI**
-badge or a neutral **Sample Mode** badge. Stack: Next.js (App Router), TypeScript, Tailwind
-CSS v4, zod, Supabase (Postgres and sign-in), Vitest.
-
-## Setup
+## Run it
 
 ```bash
 npm install
-cp .env.example .env.local   # optional — the app runs fully without it
-npm run dev                  # http://localhost:3000
-```
-
-Set `GROQ_API_KEY` in `.env.local` to enable live AI generation. Without it, the demo
-runs in Sample Mode. Sign-in needs the variables in [docs/operations.md](docs/operations.md);
-without them `/signin` says it isn't working and everything public still runs.
-
-## Testing
-
-```bash
-npm test           # Vitest — schemas, generator, API fallback behavior
-npm run typecheck  # tsc --noEmit
-npm run lint       # eslint
-npm run build      # production build
+npm run dev        # the public site and the demo need no setup
+npm test           # Vitest; database tests run the migrations on PGlite
+npm run typecheck
+npm run lint
+npm run build
 npm run eval       # live-model evals; needs GROQ_API_KEY
 ```
 
-Unit tests cover the real logic: the shared zod schemas, the deterministic generator
-(schema-validity, determinism, fact-weaving, trade-awareness), the live limiter, and
-the `/api/generate` paths (invalid or oversized body, no key, success, failure → fallback, over
-the limit → fallback, and no outbound call to any automation). Page tests hold
-the navigation, the link previews, one main heading per page, and a list of
-claims public pages must not make. Layout is checked in a browser.
+Without `GROQ_API_KEY` the change order is worded from the foreman's note alone. Sign-in and records need
+the variables in [docs/operations.md](docs/operations.md).
 
-The evals grade four live generations: the report's facts survive, no price or placeholder is
-invented, and instructions typed into a report are ignored. A daily workflow checks that
-production still reaches its model and database.
+CI runs the database tests on Postgres 17, including the ones that need two connections at once. The evals
+grade live drafts: facts and equipment tags survive, nothing is invented, and instructions typed into a
+note are ignored. A daily workflow asks production whether it can reach its model and database.
 
-Database tests run every migration on PGlite, or on Postgres 17 in CI. They try to cross from one
-company to another through every table and every office function.
-
-## Deployment (Vercel)
-
-Live at [thats-extra.windwardline.com](https://thats-extra.windwardline.com). The repo is
-connected to Vercel; pushes to `main` deploy to production automatically. `GROQ_API_KEY`
-is set in the Vercel project's environment variables. The database and sign-in are covered in
-[docs/operations.md](docs/operations.md). Previews get neither.
+Pushes to `main` deploy to Vercel. Previews get no database, model key or sign-in.

@@ -6,7 +6,7 @@ import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { listGcs } from "@/lib/office/gcs";
 
-export const metadata: Metadata = { title: "Add a job — That's Extra" };
+export const metadata: Metadata = { title: "Add a job: That’s Extra" };
 
 export default async function NewJobPage() {
   const viewer = await requireOffice();

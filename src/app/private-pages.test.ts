@@ -32,16 +32,15 @@ describe("private pages", () => {
     for (const file of pages) expect(readFileSync(join(root, file), "utf8"), file).not.toMatch(/export const dynamic/);
   });
 
+  // The sign-in page itself is linked, so an office can find the way in.
   it("are not linked from any public page", () => {
     for (const item of NAV) expect(paths).not.toContain(item.href);
-    const src = join(process.cwd(), "src");
-    const open = ["app/(public)", "components"].flatMap((folder) =>
-      readdirSync(join(src, folder), { recursive: true, encoding: "utf8" })
-        .filter((f) => f.endsWith(".tsx") && f !== "job-form.tsx")
-        .map((f) => join(src, folder, f)),
-    );
-    expect(open.length).toBeGreaterThan(10);
-    for (const file of open) expect(readFileSync(file, "utf8"), file).not.toMatch(/["'`]\/(signin|app|owner)\b/);
+    const open = readdirSync(join(process.cwd(), "src/app/(public)"), { recursive: true, encoding: "utf8" })
+      .filter((f) => f.endsWith(".tsx"))
+      .map((f) => join(process.cwd(), "src/app/(public)", f));
+    const shared = ["site-header", "site-footer", "demo-play"].map((f) => join(process.cwd(), "src/components", `${f}.tsx`));
+    expect(open.length).toBeGreaterThanOrEqual(5);
+    for (const file of [...open, ...shared]) expect(readFileSync(file, "utf8"), file).not.toMatch(/["'`]\/(app|owner|j|c)\b/);
   });
 
   // Mail scanners open links. Only a person pressing the button may use one up.

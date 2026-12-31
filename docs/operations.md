@@ -1,7 +1,7 @@
 # Operations
 
 How the private side of the site is set up, watched and recovered. The public pages and the demo need none of
-it: with no variables set, the site runs, `/signin` says it isn't working, and the demo answers from its sample.
+it: with no variables set, the site runs, `/signin` says it isn't working, and the demo words its change order from the note alone.
 
 ## Variables
 
@@ -14,7 +14,7 @@ Set in Vercel for Production only. Previews get no database.
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Project address and publishable key. Keep the key private: it can ask Supabase for sign-in emails without passing the limits below. The app never sends it to a browser |
 | `SUPABASE_SECRET_KEY` | Creates sign-in users. It can read no table, but it can make a sign-in link for any address, the owner's included. If it leaks, replace it at once |
 | `OWNER_EMAILS` | Who may open `/owner`, separated by commas |
-| `GROQ_API_KEY` | The demo's live drafts |
+| `GROQ_API_KEY` | Change order wording, for offices and the demo |
 
 Redeploy after changing one.
 
@@ -41,6 +41,26 @@ Redeploy after changing one.
 
 The daily limits are silent on screen, because saying more would show which addresses have access. Each logs a
 line that starts `sign-in:`.
+
+## Links and drafts
+
+| Limit | Value |
+|---|---|
+| Drafts for one company | 10 a day |
+| Drafts for all offices | 25 a day |
+| Demo drafts for one visitor | 5 a day |
+| Demo drafts for everyone | 25 a day |
+| Extras and new links on one crew link | 60 an hour |
+| Answers from one visitor on confirmation links | 60 an hour |
+
+Over a draft limit, the wording comes from the foreman's note. The Groq key is shared with other apps and
+allows 100 requests a day in all.
+
+A crew link works until the office replaces it or closes the job. Replace it when a foreman leaves or a phone is
+lost. A confirmation link lasts 30 days. We store no link, only its fingerprint, so a lost one can't be looked up:
+make a new one, which retires the old. The database reads a link in its own scope, `link`, which shows the one row
+with that fingerprint (`app.holds_link`). A trigger, `confirmations_keep_answer`, refuses any change to what a page
+showed or to an answer once it is given.
 
 ## Rotating a key
 

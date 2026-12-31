@@ -1,13 +1,19 @@
 import type { Db, Tx } from "@/lib/db/types";
 import { asCompany } from "@/lib/db/scope";
 
-export type Refusal = "invalid" | "suspended" | "in_use" | "last_user" | "not_found" | "removed" | "already_added";
+export type Refusal = "invalid" | "suspended" | "in_use" | "last_user" | "not_found" | "removed" | "already_added" | "closed" | "answered" | "void" | "changed";
 export type Result<T> = { ok: true; value: T } | { ok: false; reason: Refusal };
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 export const refuse = (reason: Refusal): { ok: false; reason: Refusal } => ({ ok: false, reason });
 
 export type OwnerActor = { kind: "owner"; email: string };
 export type OfficeActor = { kind: "office"; email: string; userId: string; companyId: string };
+
+/** Someone holding a job's crew link. The name is what they typed. */
+export type CrewActor = { kind: "crew"; name: string; companyId: string };
+/** Someone answering a confirmation link. The name is what they typed. */
+export type GcActor = { kind: "gc"; name: string; companyId: string };
+export type Actor = OwnerActor | OfficeActor | CrewActor | GcActor;
 
 /**
  * Every change an office makes. It refuses a suspended company, and someone

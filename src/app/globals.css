@@ -1,20 +1,28 @@
 @import "tailwindcss";
 
+/*
+ * Extra-work tickets come in carbonless pads: white for the office, canary for
+ * the GC, pink for the field. The same three papers say whose copy this is
+ * here. Black is what the form says; pen blue is what a person wrote on it.
+ */
 @theme {
-  --color-ink: #0b0e13;
-  --color-surface: #11151c;
-  --color-line: #232a35;
-  --color-amber: #f5a524;
-  --color-amber-deep: #c47f0e;
+  --color-ink: #e4e8e7;
+  --color-surface: #ffffff;
+  --color-line: #c2cac9;
+  --color-fog: #4f5b5e;
+  --color-bright: #1a2225;
+  --color-amber: #875003;
   --color-amber-fill: #f5a524;
-  --color-amber-fill-hover: #c47f0e;
-  --color-on-amber: #0b0e13;
-  --color-fog: #9aa5b4;
-  --color-bright: #e8ecf2;
+  --color-amber-fill-hover: #e09312;
+  --color-on-amber: #1a1406;
+  --color-pen: #1d3d9c;
+  --color-numbering: #b02a1c;
+  --color-paper: #ffffff;
+  --color-canary: #fdf0a6;
+  --color-pink: #f9d5da;
 
-  --font-display: var(--font-sora);
-  --font-body: var(--font-inter);
-  --font-utility: var(--font-jetbrains);
+  --font-display: var(--font-barlow-condensed);
+  --font-body: var(--font-barlow);
 }
 
 body {
@@ -23,52 +31,96 @@ body {
   font-family: var(--font-body), system-ui, sans-serif;
 }
 
-/* Night is the default; day is billed separately. A stored choice
-   (data-theme) outranks the OS; no attribute follows it. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) {
-    color-scheme: light;
-    --color-ink: #f6f4ef;
-    --color-surface: #ffffff;
-    --color-line: #dcd7cb;
-    --color-fog: #5b6472;
-    --color-bright: #191e28;
-    --color-amber: #a96a06;
-    --color-amber-deep: #8a5807;
+/* A stored choice (data-theme) outranks the device's. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-ink: #1b2225;
+    --color-surface: #262f33;
+    --color-line: #455257;
+    --color-fog: #aeb9bc;
+    --color-bright: #eef1f0;
+    --color-amber: #f7b84e;
+    --color-pen: #a9bdff;
   }
 }
-:root[data-theme='light'] {
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-ink: #1b2225;
+  --color-surface: #262f33;
+  --color-line: #455257;
+  --color-fog: #aeb9bc;
+  --color-bright: #eef1f0;
+  --color-amber: #f7b84e;
+  --color-pen: #a9bdff;
+}
+
+/* Paper stays paper after dark. */
+.sheet {
   color-scheme: light;
-  --color-ink: #f6f4ef;
   --color-surface: #ffffff;
-  --color-line: #dcd7cb;
-  --color-fog: #5b6472;
-  --color-bright: #191e28;
-  --color-amber: #a96a06;
-  --color-amber-deep: #8a5807;
+  --color-ink: #ffffff;
+  --color-line: #9aa5a4;
+  --color-fog: #465154;
+  --color-bright: #1a2225;
+  --color-amber: #7a4803;
+  --color-pen: #1d3d9c;
+  color: var(--color-bright);
+  position: relative;
+  border-radius: 3px;
+  background-color: var(--sheet, var(--color-paper));
+  box-shadow: 0 1px 2px rgb(20 30 32 / 0.18);
+}
+.sheet-canary { --sheet: var(--color-canary); --color-line: #a99b4a; }
+.sheet-pink { --sheet: var(--color-pink); --color-line: #bf8f97; }
+
+/* The glued edge a ticket tears away from. */
+.sheet-pad::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.75rem;
+  border-bottom: 2px dotted var(--color-line);
+}
+
+/* The two copies underneath. */
+.sheet-stack { position: relative; margin: 0 1rem 1rem 0; }
+.sheet-stack > .sheet { z-index: 2; }
+.sheet-stack::before,
+.sheet-stack::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgb(20 30 32 / 0.18);
+}
+.sheet-stack::before { background: var(--color-pink); transform: translate(0.9rem, 0.9rem); }
+.sheet-stack::after { background: var(--color-canary); transform: translate(0.45rem, 0.45rem); z-index: 1; }
+
+.stamp {
+  display: inline-block;
+  border: 2.5px solid currentColor;
+  border-radius: 4px;
+  padding: 0.3rem 0.7rem 0.35rem;
+  font-family: var(--font-display);
+  line-height: 1.15;
+  transform: rotate(-3deg);
+  color: var(--color-pen);
+}
+.stamp-no { color: var(--color-numbering); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .stamp-lands { animation: stamp-lands 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  @keyframes stamp-lands {
+    from { opacity: 0; transform: rotate(-9deg) scale(1.5); }
+  }
 }
 
 ::selection {
   background: var(--color-amber);
   color: var(--color-ink);
-}
-
-/* Scroll reveal — CSS owns the motion, Reveal only toggles the class. Content is
-   visible unless the running script marks it as waiting. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  .reveal {
-    transition:
-      opacity 0.6s ease,
-      transform 0.6s ease;
-  }
-
-  .reveal.is-waiting {
-    opacity: 0;
-    transform: translateY(14px);
-  }
 }
 
 /* Print: documents render as plain paper; site chrome disappears. */
@@ -82,7 +134,10 @@ body {
     --color-bright: #111111;
     --color-fog: #444444;
     --color-amber: #6b4304;
+    --color-pen: #111111;
   }
+  .sheet { box-shadow: none; border-radius: 0; }
+  .sheet-pad::before { display: none; }
 
   body {
     background: #ffffff;
@@ -102,15 +157,11 @@ body {
   }
 }
 
-/* the lamp — Day rate / Night rate / Prevailing */
-.lamp { display: flex; align-items: center; gap: 1px; margin-left: -6px; }
+.lamp { display: flex; align-items: center; margin-left: -0.5rem; }
 .lamp-opt {
-  font-family: var(--font-utility), monospace;
-  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
-  background: none; border: 0; cursor: pointer;
-  color: var(--color-fog); padding: 6px 6px; border-radius: 6px;
-  white-space: nowrap;
+  min-height: 2.75rem; padding: 0 0.5rem; border-radius: 4px;
+  font-size: 0.875rem; color: var(--color-fog); cursor: pointer; white-space: nowrap;
 }
 .lamp-opt:hover { color: var(--color-bright); }
 .lamp-opt:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; }
-.lamp-opt[aria-pressed='true'] { color: var(--color-amber); }
+.lamp-opt[aria-pressed='true'] { color: var(--color-bright); font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }

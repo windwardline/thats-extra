@@ -7,7 +7,7 @@ import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { listPeople } from "@/lib/office/people";
 
-export const metadata: Metadata = { title: "People — That's Extra" };
+export const metadata: Metadata = { title: "People: That’s Extra" };
 
 export default async function PeoplePage() {
   const viewer = await requireOffice();
@@ -16,7 +16,7 @@ export default async function PeoplePage() {
       <PeopleList people={await listPeople(getDb(), viewer)} viewer={viewer} />
       {viewer.suspended ? null : (
         <div className="mt-8 max-w-md">
-          <FieldForm action={invitePerson} name="email" type="email" label="Invite someone in your office" button="Invite" maxLength={254} />
+          <FieldForm action={invitePerson} name="email" type="email" label="Email of someone in your office" button="Add them" maxLength={254} />
         </div>
       )}
     </OfficeFrame>
