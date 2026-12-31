@@ -15,7 +15,7 @@ import { crewLinkSince, listExtras } from "@/lib/office/extras";
 import { getJob } from "@/lib/office/jobs";
 import { TRADE_LABELS } from "@/lib/office/labels";
 
-export const metadata: Metadata = { title: "Job — That's Extra" };
+export const metadata: Metadata = { title: "Job: That’s Extra" };
 
 export default async function JobPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireOffice();

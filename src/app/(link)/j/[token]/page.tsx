@@ -13,7 +13,7 @@ export default async function CrewPage({ params }: { params: Promise<{ token: st
     return (
       <>
         <h1 className="font-display text-3xl font-bold text-bright">
-          {view ? "This job isn't taking extras right now." : "This link doesn't work anymore."}
+          {view ? "This job isn’t taking extras right now." : "This link doesn’t work anymore."}
         </h1>
         <p className="mt-2 text-base text-bright">
           {view ? "Your office closed the job or paused the account. Call them to check." : "Your office may have replaced it. Ask them for the new one."}

@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { LIMITS } from "@/lib/extras/extras-shared";
 import { getExtra } from "@/lib/office/extras";
 
-export const metadata: Metadata = { title: "Correct the request — That's Extra" };
+export const metadata: Metadata = { title: "Correct the request: That’s Extra" };
 
 export default async function CorrectPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireOffice();

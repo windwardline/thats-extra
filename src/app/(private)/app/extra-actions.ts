@@ -5,11 +5,12 @@ import { redirect } from "next/navigation";
 import { attempt } from "@/lib/auth/attempt";
 import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
-import { takeLimit } from "@/lib/db/limits";
 import { draftInputSchema, draftWording, type Draft } from "@/lib/draft";
+import { officeMayDraft } from "@/lib/draft-limits";
 import { crewUrl, extraProblem, markSender, sent } from "@/lib/extras/actions-support";
 import { explain, type FormState, type SendAnswer } from "@/lib/forms";
-import { addBilling, strikeBilling, toCents, type BillingKind } from "@/lib/office/billing";
+import { readDollars } from "@/lib/money";
+import { addBilling, strikeBilling, type BillingKind } from "@/lib/office/billing";
 import { saveChangeOrder } from "@/lib/office/change-orders";
 import { getExtra, logExtra, makeCrewLink, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
 import { getJob } from "@/lib/office/jobs";
@@ -98,7 +99,7 @@ export async function addEntry(extraId: string, form: FormData): Promise<FormSta
   const text = words(form);
   const kind = text("kind") as BillingKind;
   // A rejection has no amount of its own.
-  const cents = kind === "rejected" && !text("amount").trim() ? 0 : toCents(text("amount"));
+  const cents = kind === "rejected" && !text("amount").trim() ? 0 : readDollars(text("amount"));
   if (cents === null) return { field: "amount", error: AMOUNT };
   if (!text("dated")) return { field: "dated", error: "Choose the date." };
   const input = { kind, cents, dated: text("dated"), note: text("note") };
@@ -111,7 +112,7 @@ export async function strikeEntry(extraId: string, entryId: string): Promise<For
 
 export async function saveOrder(extraId: string, form: FormData): Promise<FormState> {
   const text = words(form);
-  const cents = text("amount").trim() ? toCents(text("amount")) : null;
+  const cents = text("amount").trim() ? readDollars(text("amount")) : null;
   if (text("amount").trim() && cents === null) return { field: "amount", error: AMOUNT };
   if (!text("title").trim()) return { field: "title", error: "Give it a title." };
   if (!text("scope").trim()) return { field: "scope", error: "Describe the work." };
@@ -129,11 +130,6 @@ export async function saveOrder(extraId: string, form: FormData): Promise<FormSt
   return failed ?? { done: "Saved. The document below is up to date." };
 }
 
-const DAY = 24 * 60 * 60;
-const COMPANY_DRAFTS = { bucket: "draft-company", max: 10, windowSeconds: DAY };
-// The Groq key allows 100 a day across every app that shares it.
-const ALL_DRAFTS = { bucket: "draft-all", max: 40, windowSeconds: DAY };
-
 export async function writeWording(extraId: string): Promise<Draft | { error: string }> {
   const result = await attempt<Draft | { error: string }>(async () => {
     const actor = await requireOffice();
@@ -145,9 +141,7 @@ export async function writeWording(extraId: string): Promise<Draft | { error: st
     const { request, location } = found.extra;
     const input = draftInputSchema.safeParse({ trade: job.trade, request, location });
     if (!input.success) return { ok: false, reason: "invalid" };
-    const now = new Date();
-    const allowAi = async () =>
-      (await takeLimit(db, COMPANY_DRAFTS, actor.companyId, now)) && (await takeLimit(db, ALL_DRAFTS, "all", now));
+    const allowAi = () => officeMayDraft(db, actor.companyId, new Date());
     return { ok: true, value: await draftWording(input.data, { allowAi }) };
   });
   return result.ok ? result.value : { error: explain(result.reason) };

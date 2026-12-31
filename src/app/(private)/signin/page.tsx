@@ -6,7 +6,7 @@ import { authConfig } from "@/lib/auth/config";
 import { logFailure } from "@/lib/auth/log";
 import { currentViewer } from "@/lib/auth/viewer";
 
-export const metadata: Metadata = { title: "Sign in — That's Extra" };
+export const metadata: Metadata = { title: "Sign in: That’s Extra" };
 
 export default async function SignInPage() {
   const viewer = await currentViewer().catch((err) => {
@@ -21,7 +21,7 @@ export default async function SignInPage() {
         <SignInForm />
       ) : (
         <p className="text-sm leading-relaxed text-bright">
-          Sign-in isn&apos;t working right now. Try again in a few minutes.
+          Sign-in isn’t working right now. Try again in a few minutes.
         </p>
       )}
     </PlainFrame>

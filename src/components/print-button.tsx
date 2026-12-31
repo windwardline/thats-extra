@@ -11,7 +11,7 @@ export function PrintButton() {
       className={`print-hidden ${buttonGhost} px-3 py-1.5 text-sm`}
     >
       <Printer className="size-4" aria-hidden />
-      Print / Save PDF
+      Print or save PDF
     </button>
   );
 }

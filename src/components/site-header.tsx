@@ -1,23 +1,21 @@
 import Link from "next/link";
 import { Container } from "@/components/ui";
-import { NAV } from "@/lib/nav";
+import { Wordmark } from "@/components/wordmark";
+import { NAV, SIGN_IN } from "@/lib/nav";
 
 export function SiteHeader() {
   return (
-    <header className="print-hidden sticky top-0 z-50 border-b border-line bg-ink/90 backdrop-blur">
-      <Container className="flex min-h-16 flex-wrap items-center justify-between gap-x-2">
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center whitespace-nowrap font-display text-base font-bold tracking-tight text-bright sm:text-lg"
-        >
-          THAT&apos;S EXTRA<span className="text-amber">.</span>
+    <header className="print-hidden border-b border-line">
+      <Container className="flex min-h-14 sm:min-h-16 flex-wrap items-center justify-between gap-x-2">
+        <Link href="/" className="inline-flex min-h-11 items-center whitespace-nowrap">
+          <Wordmark />
         </Link>
-        <nav aria-label="Main" className="-mr-2 flex flex-wrap items-center sm:-mr-3 sm:gap-2">
-          {NAV.map((item) => (
+        <nav aria-label="Main" className="-mx-1.5 flex sm:-mx-2 flex-wrap items-center sm:gap-2">
+          {[...NAV, SIGN_IN].map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-2 text-[0.8125rem] text-fog transition-colors hover:bg-surface hover:text-bright sm:px-3 sm:text-sm"
+              className="inline-flex min-h-11 items-center whitespace-nowrap px-1.5 text-sm sm:px-2 sm:text-base text-bright underline-offset-4 hover:underline"
             >
               {item.label}
             </Link>

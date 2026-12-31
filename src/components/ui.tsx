@@ -91,7 +91,7 @@ export function SectionHeading({
       <Heading className="font-display text-4xl font-bold leading-[1.05] tracking-[-0.01em] text-bright sm:text-5xl">
         {title}
       </Heading>
-      {lede ? <p className="mt-4 text-lg leading-relaxed text-fog">{lede}</p> : null}
+      {lede ? <p className="mt-4 text-base leading-relaxed text-fog sm:text-lg sm:leading-relaxed">{lede}</p> : null}
     </div>
   );
 }

@@ -8,10 +8,10 @@ import { logFromCrew, resendFromCrew } from "@/lib/extras/crew";
 import { explain, type SendAnswer } from "@/lib/forms";
 import type { Result } from "@/lib/office/result";
 
-const TOO_MANY = "That's a lot in one hour. Try again in a little while.";
+const TOO_MANY = "That’s a lot in one hour. Try again in a little while.";
 const own = {
   not_found: "This link no longer works. Ask your office for the new one.",
-  closed: "This job isn't taking extras right now. Call your office.",
+  closed: "This job isn’t taking extras right now. Call your office.",
   already_added: "An earlier try already saved this one. Reload the page to see it.",
 };
 

@@ -71,12 +71,12 @@ export function ActionButton({
           ref={dialog}
           aria-labelledby={`${id}-title`}
           aria-describedby={`${id}-body`}
-          className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-lg border border-line bg-surface p-6 text-bright backdrop:bg-black/60"
+          className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded border border-line bg-surface p-6 text-bright backdrop:bg-black/60"
         >
-          <h2 id={`${id}-title`} className="break-words font-display text-lg font-semibold">
+          <h2 id={`${id}-title`} className="break-words font-display text-2xl font-bold leading-tight">
             {ask.title}
           </h2>
-          <p id={`${id}-body`} className="mt-2 text-sm leading-relaxed">
+          <p id={`${id}-body`} className="mt-2 text-base leading-relaxed">
             {ask.body}
           </p>
           <div className="mt-5 flex flex-wrap gap-2">

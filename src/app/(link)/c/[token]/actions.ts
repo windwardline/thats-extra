@@ -27,7 +27,7 @@ export async function giveAnswer(
   const name = String(input?.name ?? "");
   const reason = String(input?.reason ?? "");
   if (!name.trim()) return { field: "name", error: "Write your name." };
-  if (input.answer === "disputed" && !reason.trim()) return { field: "reason", error: "Write what's not right, even a few words." };
+  if (input.answer === "disputed" && !reason.trim()) return { field: "reason", error: "Write what’s not right, even a few words." };
   const result = await attempt<{ receipt: AnswerGiven } | { error: string }>(async () => {
     const db = getDb();
     const now = new Date();
@@ -35,7 +35,7 @@ export async function giveAnswer(
     if (!(await visitorMay(db, ip, now))) return { ok: true, value: { error: "Too many tries. Wait a little, then try again." } };
     const view = await viewConfirmation(db, String(token), now);
     if (view.state === "open" && (await isSender(view.jobId))) {
-      return { ok: true, value: { error: "This phone sent the link, so it can't answer it." } };
+      return { ok: true, value: { error: "This phone sent the link, so it can’t answer it." } };
     }
     const done = await answerConfirmation(db, String(token), { answer: input.answer, name, reason, ip, browser }, now);
     if (!done.ok) return done;

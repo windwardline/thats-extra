@@ -18,7 +18,6 @@ import type { OfficeActor, OwnerActor } from "@/lib/office/result";
 
 const NOT_FOR_OFFICES = [
   "describe", // these touch no records themselves
-  "toCents",
   "totals",
   "billingStatus",
   "toCsv",

@@ -7,7 +7,7 @@ import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { listPeople } from "@/lib/office/people";
 
-export const metadata: Metadata = { title: "People — That's Extra" };
+export const metadata: Metadata = { title: "People: That’s Extra" };
 
 export default async function PeoplePage() {
   const viewer = await requireOffice();

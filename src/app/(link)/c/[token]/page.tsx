@@ -10,8 +10,8 @@ export const metadata: Metadata = { title: "Did you ask for this?" };
 
 const GONE = {
   expired: ["This link has run out.", "Links work for 30 days. Ask whoever sent it for a new one."],
-  replaced: ["There's a newer link.", "This one was replaced. Look for the latest message, or ask whoever sent it."],
-  missing: ["This link doesn't work.", "Check that the whole address was copied, or ask whoever sent it."],
+  replaced: ["There’s a newer link.", "This one was replaced. Look for the latest message, or ask whoever sent it."],
+  missing: ["This link doesn’t work.", "Check that the whole address was copied, or ask whoever sent it."],
 } as const;
 
 export default async function ConfirmPage({ params }: { params: Promise<{ token: string }> }) {

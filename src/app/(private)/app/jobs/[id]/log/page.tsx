@@ -7,7 +7,7 @@ import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { getJob } from "@/lib/office/jobs";
 
-export const metadata: Metadata = { title: "Log an extra — That's Extra" };
+export const metadata: Metadata = { title: "Log an extra: That’s Extra" };
 
 export default async function LogPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireOffice();

@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { z } from "zod";
+import { draftFromTemplate, type Draft, type Wording } from "@/lib/draft-template";
 import { LIMITS } from "@/lib/extras/extras-shared";
 
 /**
@@ -19,15 +20,16 @@ const wordingSchema = z.object({
   title: z.string().trim().min(3).max(120),
   scope: z.string().trim().min(20).max(1_500),
 });
-export type Wording = z.infer<typeof wordingSchema>;
-export type Draft = Wording & { source: "ai" | "template" };
+
+export { draftFromTemplate };
+export type { Draft, Wording };
 
 export const DEFAULT_MODEL = "openai/gpt-oss-120b";
 const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 export const groqModel = () => process.env.GROQ_MODEL || DEFAULT_MODEL;
 export const groqBaseUrl = () => process.env.GROQ_BASE_URL || GROQ_BASE_URL;
 
-const SYSTEM_PROMPT = `You write the description of work on a subcontractor's change order. The reader is the general contractor's project manager.
+const SYSTEM_PROMPT = `You write the description of work on a subcontractor’s change order. The reader is the general contractor’s project manager.
 
 You get a field note as JSON. Return a JSON object with two string keys:
 - title: under 10 words. Names the work, like "Relocate 12 light fixtures, level 3". No company, project or person.
@@ -36,6 +38,7 @@ You get a field note as JSON. Return a JSON object with two string keys:
 Rules:
 - Use only facts in the note. Never add a quantity, size, date, price, cause, code reference, drawing number or schedule effect that is not there.
 - Keep every number exactly as written, in digits.
+- Keep every equipment tag and sheet number in the scope, like AHU-2 or E3.1.
 - Do not say who asked, or that anyone approved, confirmed or agreed to anything.
 - Leave out labor hours and material lists. The document lists them separately.
 - No greeting, no sign-off, no request for approval, no sales language, no placeholders.
@@ -44,6 +47,10 @@ Rules:
 /** Every number in the text, without commas or trailing zeros. */
 const numbers = (text: string) =>
   (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => String(Number(n.replaceAll(",", ""))));
+
+/** Equipment tags and sheet numbers, like SA-3, RCP-4 and M2.1. */
+const tags = (text: string) => text.match(/\b[A-Z]{1,6}[- ]?\d+(?:\.\d+)?[A-Z]?\b/g) ?? [];
+const plain = (text: string) => text.toLowerCase().replace(/[- ]/g, "");
 
 const SAYS_AGREED = /\b(approved|confirmed|agreed|authori[sz]ed|accepted)\b/i;
 
@@ -55,6 +62,7 @@ export function problemWith(wording: Wording, input: DraftInput): string | null 
   if (numbers(text).some((n) => !known.has(n))) return "a number nobody entered";
   if (/[$€£]/.test(text) && !/[$€£]/.test(note)) return "a price nobody entered";
   if (/\[[A-Za-z][^\]\n]*\]/.test(text)) return "a placeholder";
+  if (tags(note).some((tag) => !plain(text).includes(plain(tag)))) return "a tag left out";
   if (SAYS_AGREED.test(text) && !SAYS_AGREED.test(note)) return "a claim that someone agreed";
   return null;
 }
@@ -81,17 +89,6 @@ export async function draftWithAi(input: DraftInput): Promise<Wording> {
   const problem = problemWith(wording, input);
   if (problem) throw new Error(`draft refused: ${problem}`);
   return wording;
-}
-
-const sentence = (text: string) => (/[.!?]$/.test(text) ? text : `${text}.`);
-
-/** The same wording every time, from the note alone. */
-export function draftFromTemplate({ request, location }: DraftInput): Wording {
-  const first = request.split("\n")[0].replace(/[.!?]+$/, "");
-  const title = first.length <= 80 ? first : `${first.slice(0, 80).replace(/\s+\S*$/, "")}…`;
-  const scope = location ? `${sentence(request)}
-${sentence(`Location: ${location}`)}` : sentence(request);
-  return { title, scope };
 }
 
 export async function draftWording(

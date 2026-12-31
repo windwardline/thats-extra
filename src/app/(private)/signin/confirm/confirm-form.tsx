@@ -49,7 +49,7 @@ export function ConfirmForm() {
       </button>
       <p role="status" className="mt-4 text-sm leading-relaxed text-bright">
         {answer === "unavailable" && !pending
-          ? "Sign-in isn't working right now. Try again in a few minutes."
+          ? "Sign-in isn’t working right now. Try again in a few minutes."
           : null}
       </p>
     </>

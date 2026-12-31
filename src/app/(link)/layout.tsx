@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 
 // The address of each page here is its key. Nothing may index it or pass it on.
 export const metadata: Metadata = {
-  title: "That's Extra",
+  title: "That’s Extra",
   description: "A record of extra work on a construction job.",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
-  openGraph: { title: "Extra work on your job", description: "Open to read it and answer.", siteName: "That's Extra" },
+  openGraph: { title: "Extra work on your job", description: "Open to read it and answer.", siteName: "That’s Extra" },
 };
 export const dynamic = "force-dynamic";
 

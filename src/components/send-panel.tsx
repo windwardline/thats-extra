@@ -40,9 +40,9 @@ export function SendPanel({
   return (
     <div className="rounded border-2 border-bright bg-surface p-4 sm:p-5">
       <h2 ref={heading} tabIndex={-1} className="font-display text-2xl font-bold leading-tight text-bright outline-none">
-        Saved. Now get {name}&apos;s answer.
+        Saved. Now get {name}’s answer.
       </h2>
-      <p className="mt-1 text-sm leading-relaxed text-fog">It isn&apos;t sent yet. The link works for 30 days.</p>
+      <p className="mt-1 text-sm leading-relaxed text-fog">It isn’t sent yet. The link works for 30 days.</p>
       <div className="mt-4 space-y-2">
         {canShare ? (
           <button type="button" onClick={share} className={`${buttonPrimary} ${size}`}>

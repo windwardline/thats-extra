@@ -3,11 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   async redirects() {
     // Retired template pages. Temporary, so browsers do not remember it.
-    return ["/proposal", "/contract"].map((source) => ({
-      source,
-      destination: "/",
-      permanent: false,
-    }));
+    const retired = ["/proposal", "/contract"].map((source) => ({ source, destination: "/", permanent: false }));
+    return [...retired, { source: "/workflow", destination: "/how-it-works", permanent: true }];
   },
   async rewrites() {
     return {

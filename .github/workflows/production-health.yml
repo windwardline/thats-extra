@@ -1,6 +1,6 @@
 name: Production health
 
-# /api/generate hides a dead model behind its sample generator, so a green build
+# The drafter hides a dead model behind its template, so a green build
 # says nothing about the live path. Groq shut down llama-3.3-70b-versatile on
 # 2026-08-16 and nothing reported it until 2026-12-25. This asks production,
 # and asks it about the database too.

@@ -1,6 +1,6 @@
 # That's Extra — operating contract
 
-Operating contract for AI work in this repo; the global `~/AGENTS.md` still applies. Work here follows the CONVERGE cycle and delivery discipline in `FLEET.md` (windwardline/windwardline) — find → refute → verify yourself → fix → re-rank → test → update → report; enumerate the gates rather than counting them, stage explicit paths, validate before mutating, preserve standing claims, derive populations rather than curating them, and never let a harness failure read as the subject refusing. `FLEET.md` governs where it and this summary differ. That's Extra is a change-order capture and margin-recovery demo for electrical and HVAC subcontractors — landing page, live demo and How It Works. Live at thats-extra.windwardline.com.
+Operating contract for AI work in this repo; the global `~/AGENTS.md` still applies. Work here follows the CONVERGE cycle and delivery discipline in `FLEET.md` (windwardline/windwardline) — find → refute → verify yourself → fix → re-rank → test → update → report; enumerate the gates rather than counting them, stage explicit paths, validate before mutating, preserve standing claims, derive populations rather than curating them, and never let a harness failure read as the subject refusing. `FLEET.md` governs where it and this summary differ. That's Extra gets extra work confirmed by the person who asked for it, for electrical and HVAC subcontractors: a foreman logs it from a link, the superintendent answers from a text, and the office gets a change order. Live at thats-extra.windwardline.com.
 
 ## Stack — do not substitute without flagging
 
@@ -22,21 +22,29 @@ Next.js ^16.3.8 + React 19.3.0, Tailwind v4, zod, the openai SDK pointed at Groq
 
 Dependabot groups npm production dependencies as `production-dependencies`, npm development dependencies as `development-dependencies`, and GitHub Actions as `github-actions`. `fetch-metadata` reports the highest semver change across the entire grouped PR; one held member holds the group, and arm/hold is per grouped PR rather than per dependency. The lane mints a GitHub App token from the `FLEET_AUTOMERGE_APP_ID` and `FLEET_AUTOMERGE_PRIVATE_KEY` Dependabot secrets. Actions secrets read as empty in a Dependabot-triggered run; absent Dependabot secrets degrade to `GITHUB_TOKEN`, whose merge creates no push workflow. The run summary names the credential used. The job carries no `name:`, so the check renders exactly `dependabot-auto-merge`; it must never become a required check.
 
+## Look
+
+Carbonless ticket pads: white is the office's copy, canary the GC's, pink the foreman's (`.sheet` in `globals.css`). Blue pen is only for what a person wrote, and paper stays paper in the dark theme. Barlow Semi Condensed for headings, Barlow for text, sentence case. No small labels above headings, glow, card grids, arrows in links, or fade-in on scroll.
+
 ## Laws
 
 - Navigation has one source of truth: `src/lib/nav.ts`. Header, footer and sitemap all read it; a new route is added there and nowhere else. Page titles, canonical addresses and link previews come from `pageMetadata` in `src/lib/site.ts`.
 - Public pages say only what the site does today; `src/app/claims.test.ts` catches known false claims. It is a phrase list, so check new copy against the code too.
-- `/api/generate` never 500s: 400 only on zod failure; Groq errors fall through to the deterministic sample generator (`source: "sample"`). The endpoint is public: it never sends email or calls an automation, because a visitor chooses the address in the report. `src/lib/live-limit.ts` bounds model calls per server instance; over the limit it answers from the sample with `limited: true`. Keep `src/lib/generator.ts` pure — no clock, no randomness, no network. Tests assert determinism, and that the output states nothing the report did not say.
-- Groq config lives in `src/lib/groq.ts`: `GROQ_API_KEY` gates the live path; defaults are `openai/gpt-oss-120b`, 15 s timeout, retries off.
-- The fallback hides a dead model, so three things watch the live path: `GET /api/health` looks the model up at Groq and queries the database (503 naming what failed), `production-health.yml` asserts it daily, and `npm run eval` grades real output. Change the model or the prompt only with the evals green; a new failure seen in production becomes a case in `evals/`. The key allows 8,000 tokens a minute, so the evals take about a minute.
-- Company records are reached only through `asCompany`, `asOwner` or `asSignIn` in `src/lib/db/scope.ts`, and office changes only through `officeWrite`. The database enforces the scope with row-level security, so a query that forgets its company finds nothing. The browser never talks to the database, and `anon`, `authenticated` and `service_role` hold no rights on any table. Every new office function needs a case in `src/lib/office/isolation.test.ts`; it fails until there is one.
+- One drafter, `src/lib/draft.ts`, words change orders for the app and the demo. The model writes a title and a description of the work and nothing else; who asked and what they answered are printed from the record. `problemWith` refuses a draft that adds a number, price or claim of agreement, or drops an equipment tag. Any failure falls back to `src/lib/draft-template.ts`, which is pure: no clock, no randomness, no network. Limits are in `src/lib/draft-limits.ts` and counted in the database; no database means no model call.
+- Groq config lives in `src/lib/draft.ts`: `GROQ_API_KEY` gates the live path; defaults are `openai/gpt-oss-120b`, 15 s timeout, retries off.
+- The fallback hides a dead model, so three things watch the live path: `GET /api/health` looks the model up at Groq and queries the database (503 naming what failed), `production-health.yml` asserts it daily, and `npm run eval` grades real output. Change the model or the prompt only with the evals green; a new failure seen in production becomes a case in `evals/`. In the Claude Code sandbox, run them as `wl-secret groq-api-key=GROQ_API_KEY -- env NODE_USE_ENV_PROXY=1 HTTPS_PROXY="$HTTPS_PROXY" npm run eval`.
+- The demo is public and saves nothing. It never sends a message, and only the request and location leave the browser.
+- A link is 24 random bytes; the database keeps its fingerprint. `/j/` and `/c/` pages reach records only through `asLink` in `src/lib/db/scope.ts`, are noindex and no-referrer, and never say why a link is dead beyond "replaced". Opening one changes nothing but the opened time. The phone that made a link cannot answer it (`src/lib/extras/actions-support.ts`).
+- A confirmation is tied to one version of the words and stores exactly what the page showed. Correcting a request makes a new version. Never call a confirmation an approval, a signature or proof of identity, and never say a link was delivered: we only know it was created and opened.
+- `src/lib/extras/extras-shared.ts`, `format.ts`, `money.ts`, `sample.ts` and `draft-template.ts` run in the browser. Keep server imports out of them.
+- Company records are reached only through `asCompany`, `asOwner`, `asSignIn` or `asLink` in `src/lib/db/scope.ts`, and office changes only through `officeWrite`. The database enforces the scope with row-level security, so a query that forgets its company finds nothing. The browser never talks to the database, and `anon`, `authenticated` and `service_role` hold no rights on any table. Every new office function needs a case in `src/lib/office/isolation.test.ts`; it fails until there is one.
 - Migrations live in `supabase/migrations/`. Each names every new table in a REVOKE or GRANT for those three roles, one statement per table. `events` has no update or delete grant, so the app cannot rewrite history.
 - Database tests call `createTestDb` (`src/lib/db/testing.ts`): PGlite on a laptop, a throwaway Postgres 17 database in CI. PGlite has one connection, so tests of simultaneous changes run only where `TEST_DATABASE_URL` is set.
 - Supabase proves who owns an email address and nothing else. `currentViewer` (`src/lib/auth/viewer.ts`) looks the person up in our own tables on every request, so a removal takes effect at once. Every private page and every Server Action calls `requireOwner` or `requireOffice` itself: a page's check does not protect its actions. Run an action's work through `attempt` (`src/lib/auth/attempt.ts`).
 - Known and unknown addresses get the same sign-in answer, sent before either is looked up. Opening an emailed link does nothing until its button is pressed, because mail scanners open links. Never log an address, token or connection string; use `logFailure`.
-- Pages under `src/app/(private)/` are noindex, stay out of `NAV`, and render on each request; a page saved by a build without sign-in would redirect forever. Previews get no database and no sign-in. Setup, limits and recovery: `docs/operations.md`.
+- Pages under `src/app/(private)/` and `src/app/(link)/` are noindex, stay out of `NAV`, and render on each request; a page saved by a build without sign-in would redirect forever. Previews get no database and no sign-in. Setup, limits and recovery: `docs/operations.md`.
 - Vitest collects only `src/**/*.test.ts` in a node environment — a `.tsx` component test is silently ignored. Extend `vitest.config.ts` before writing one.
-- Security headers are platform-applied from `vercel.json` — the house seven-header set, CSP on craft's Next.js shape. The demo form is JS-handled (`onSubmit` + fetch to `/api/generate` under `connect-src 'self'`), so `form-action 'none'` holds; `src/lib/security-headers.test.ts` enforces the set. After a deploy, verify live: `curl -sI https://thats-extra.windwardline.com`.
+- Security headers are platform-applied from `vercel.json` — the house seven-header set, CSP on craft's Next.js shape. Forms call Server Actions by fetch, under `connect-src 'self'`, so `form-action 'none'` holds; `src/lib/security-headers.test.ts` enforces the set. After a deploy, verify live: `curl -sI https://thats-extra.windwardline.com`.
 - Zapier/Resend/DMARC runbook, disconnected from this app: `docs/zapier/zap-setup.md`.
 
 ## Declared gates
@@ -55,3 +63,21 @@ gate: npm test
 gate: npm run build
 release: wl-secret groq-api-key=GROQ_API_KEY -- npm run eval
 ```
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

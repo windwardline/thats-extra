@@ -9,7 +9,7 @@ import { formatMoney } from "@/lib/format";
 import { summarizeJobs } from "@/lib/office/billing";
 import { listJobs } from "@/lib/office/jobs";
 
-export const metadata: Metadata = { title: "Jobs — That's Extra" };
+export const metadata: Metadata = { title: "Jobs: That’s Extra" };
 
 export default async function JobsPage() {
   const viewer = await requireOffice();

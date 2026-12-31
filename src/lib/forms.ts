@@ -14,8 +14,8 @@ export type SendAnswer =
 
 export type Failure = Refusal | "unavailable";
 
-export const NOT_SAVED = "That didn't save. Try again in a few minutes.";
-export const NO_CONNECTION = "That didn't save. Check your connection, then try again.";
+export const NOT_SAVED = "That didn’t save. Try again in a few minutes.";
+export const NO_CONNECTION = "That didn’t save. Check your connection, then try again.";
 export const PAUSED = "This account is paused. You can read your records but not add to them.";
 
 /** The words for a refusal. A form passes its own where these are too vague. */
@@ -23,9 +23,9 @@ export function explain(reason: Failure, own: Partial<Record<Failure, string>> =
   const words: Record<Failure, string> = {
     invalid: "Check what you entered, then try again.",
     suspended: PAUSED,
-    in_use: "That address can't be added. It's already in use.",
+    in_use: "That address can’t be added. It’s already in use.",
     last_user: "Invite someone else first. A company needs at least one person.",
-    not_found: "That's no longer here. Reload the page.",
+    not_found: "That’s no longer here. Reload the page.",
     removed: "You no longer have access.",
     already_added: "An earlier try already saved this. Reload the page to see it.",
     closed: "This job is closed. The office can reopen it.",

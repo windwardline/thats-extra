@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { AnswerStamp, Sheet, TicketHead, Written } from "@/components/ticket";
 import { buttonGhost, buttonPrimary, inputClass, labelClass } from "@/components/ui";
@@ -21,12 +22,15 @@ export function ConfirmTicket({
   onAnswer,
   onOpened,
   heading = "h1",
+  demo = false,
 }: {
   shown: Shown;
   receipt?: AnswerGiven;
   onAnswer: GiveAnswer;
   onOpened?: () => void;
   heading?: "h1" | "h2";
+  /** On the demo page, where no answer is kept. */
+  demo?: boolean;
 }) {
   const [receipt, setReceipt] = useState(given);
   const [disputing, setDisputing] = useState(false);
@@ -80,12 +84,13 @@ export function ConfirmTicket({
           <AnswerStamp answer={receipt.answer} name={receipt.name} when={formatWhen(receipt.at, shown.timeZone)} lands={!given} />
           {receipt.reason ? (
             <dl className="mt-4">
-              <Written label="What's not right">{receipt.reason}</Written>
+              <Written label="What’s not right">{receipt.reason}</Written>
             </dl>
           ) : null}
           <p className="mt-5 text-sm leading-relaxed text-bright">
-            {receipt.answer === "confirmed" ? "Your answer is recorded." : `Your answer is recorded. ${shown.company} will see it.`} You
-            can come back to this page to read it until the link expires.
+            {demo
+              ? "On a real job, this answer is kept with the time and where it came from."
+              : `Your answer is recorded${receipt.answer === "disputed" ? `, and ${shown.company} will see it` : ""}. You can come back to this page to read it until the link expires.`}
           </p>
         </div>
       ) : (
@@ -106,7 +111,7 @@ export function ConfirmTicket({
           {disputing ? (
             <div className="mt-4">
               <label htmlFor="answer-reason" className={labelClass}>
-                What&apos;s not right?
+                What’s not right?
               </label>
               <textarea
                 ref={reason}
@@ -155,14 +160,17 @@ export function ConfirmTicket({
                   }}
                   className={`${buttonGhost} ${big}`}
                 >
-                  That&apos;s not right
+                  That’s not right
                 </button>
               </>
             )}
           </div>
-          <p className="mt-4 text-sm leading-relaxed text-bright">
-            We keep your answer with the time, your network address and your browser type.
-          </p>
+          {demo ? null : <p className="mt-4 text-sm leading-relaxed text-bright">
+            We keep your answer with the time, your network address and your browser type.{" "}
+            <Link href="/privacy" className="underline underline-offset-2">
+              What we keep
+            </Link>
+          </p>}
         </form>
       )}
     </Sheet>
@@ -173,7 +181,7 @@ export function ConfirmTicket({
 export function WrongPhone({ askedBy }: { askedBy: string }) {
   return (
     <p className="mt-5 text-base leading-relaxed text-bright">
-      This phone sent the link, so it can&apos;t answer it. {firstName(askedBy)} needs to open it on their own phone.
+      This phone sent the link, so it can’t answer it. {firstName(askedBy)} needs to open it on their own phone.
     </p>
   );
 }

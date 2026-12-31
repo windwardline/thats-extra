@@ -17,7 +17,7 @@ import { getExtra, type HistoryLine } from "@/lib/office/extras";
 import { describe } from "@/lib/office/history";
 import { getJob } from "@/lib/office/jobs";
 
-export const metadata: Metadata = { title: "Extra — That's Extra" };
+export const metadata: Metadata = { title: "Extra: That’s Extra" };
 
 /** "Dana Reyes, from the crew link, ". Nobody is named for an opening. */
 function whoDid({ kind, who, whoKind }: HistoryLine): string {
@@ -185,7 +185,7 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
               Void this extra
             </summary>
             <div className="mt-2 max-w-xl">
-              <p className="mb-3 text-sm leading-relaxed text-bright">Its link stops, and it can&apos;t be changed again. The record stays.</p>
+              <p className="mb-3 text-sm leading-relaxed text-bright">Its link stops, and it can’t be changed again. The record stays.</p>
               <RecordForm
                 action={voidWithReason.bind(null, extra.id)}
                 button="Void it"
@@ -218,7 +218,7 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
               {answers.map((a) => (
                 <li key={`${a.version}-${a.at.toISOString()}`} className="break-words text-sm leading-relaxed text-bright">
                   {a.name} {a.answer === "confirmed" ? "confirmed" : "disputed"} version {a.version} on {when(a.at)}. Network address {a.ip}. Browser:{" "}
-                  {a.browser}. The name is what they typed. We don&apos;t check it.
+                  {a.browser}. The name is what they typed. We don’t check it.
                 </li>
               ))}
             </ul>

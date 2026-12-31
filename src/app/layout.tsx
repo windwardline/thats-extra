@@ -9,9 +9,9 @@ const condensed = Barlow_Semi_Condensed({ variable: "--font-barlow-condensed", s
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "That's Extra — Every “Can You Just…” Has a Price.",
+  title: "That’s Extra",
   description:
-    "That's Extra turns a foreman's field notes into a professional change request, while everyone still remembers who asked.",
+    "Extra work on a construction job, written down and confirmed by the person who asked for it.",
 };
 
 export default function RootLayout({

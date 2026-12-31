@@ -9,7 +9,7 @@ const MESSAGES: Record<SignInAnswer, string> = {
   sent: "If that address has access, a sign-in link is on its way. It works once and expires in 15 minutes.",
   invalid: "Enter an email address, like name@company.com.",
   limited: "Too many tries. Wait 15 minutes, then ask for a new link.",
-  unavailable: "Sign-in isn't working right now. Try again in a few minutes.",
+  unavailable: "Sign-in isn’t working right now. Try again in a few minutes.",
 };
 
 export function SignInForm() {

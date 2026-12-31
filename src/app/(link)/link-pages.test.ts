@@ -118,10 +118,10 @@ describe("link pages", () => {
     const { token, id } = await send();
     await resend(crew, id, "Ray");
     otherPhone();
-    expect(await show(ConfirmPage, token)).toContain("There&#x27;s a newer link.");
+    expect(await show(ConfirmPage, token)).toContain("There’s a newer link.");
     expect(await giveAnswer(token, yes)).toEqual({ error: expect.stringContaining("Ask for a new one") });
     const missing = await show(ConfirmPage, newToken());
-    expect(missing).toContain("doesn&#x27;t work");
+    expect(missing).toContain("doesn’t work");
     expect(await show(ConfirmPage, "x")).toBe(missing);
     expect(await show(CrewPage, "x")).toBe(await show(CrewPage, newToken()));
   });

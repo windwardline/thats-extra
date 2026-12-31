@@ -6,7 +6,8 @@ import { answerConfirmation, markOpened, viewConfirmation } from "@/lib/extras/c
 import { crewView, logFromCrew, resendFromCrew } from "@/lib/extras/crew";
 import { STATEMENT, type ExtraInput } from "@/lib/extras/extras";
 import { fingerprint, newToken } from "@/lib/extras/links";
-import { addBilling, exportRows, listBilling, strikeBilling, summarizeJobs, toCents, totals, billingStatus } from "@/lib/office/billing";
+import { readDollars } from "@/lib/money";
+import { addBilling, exportRows, listBilling, strikeBilling, summarizeJobs, totals, billingStatus } from "@/lib/office/billing";
 import { getChangeOrder, isOutOfDate, saveChangeOrder } from "@/lib/office/change-orders";
 import { createCompany, setSuspended } from "@/lib/office/companies";
 import { toCsv } from "@/lib/office/export";
@@ -250,8 +251,8 @@ describe("the office", () => {
 
 describe("billing", () => {
   it("reads amounts the way people type them", () => {
-    expect(["$1,250.50", "1250", " 40.5 ", "0"].map(toCents)).toEqual([125_050, 125_000, 4_050, 0]);
-    expect(["", "-5", "1.234", "ten", "1e5", "12345678901"].map(toCents)).toEqual([null, null, null, null, null, null]);
+    expect(["$1,250.50", "1250", " 40.5 ", "0"].map(readDollars)).toEqual([125_050, 125_000, 4_050, 0]);
+    expect(["", "-5", "1.234", "ten", "1e5", "12345678901"].map(readDollars)).toEqual([null, null, null, null, null, null]);
   });
 
   it("adds up the newest submitted and approved amounts and every payment", async () => {

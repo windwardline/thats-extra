@@ -28,6 +28,13 @@ describe("a draft from the model", () => {
     expect(problemWith(wording, note)).toBe(problem);
   });
 
+  it("is refused for losing an equipment tag or sheet number", () => {
+    const tagged = { ...note, request: "Drop the duct for SA-3 below the main, see M2.1", location: "" };
+    const scope = "Lower the duct below the main, per M2.1.";
+    expect(problemWith({ title: "Lower duct", scope }, tagged)).toBe("a tag left out");
+    expect(problemWith({ title: "Lower duct for sa 3", scope }, tagged)).toBeNull();
+  });
+
   it("gives way to the template when it is refused, fails, or is over the limit", async () => {
     vi.stubEnv("GROQ_API_KEY", "x");
     vi.spyOn(console, "warn").mockImplementation(() => {});

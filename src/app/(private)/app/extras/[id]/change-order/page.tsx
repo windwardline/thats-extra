@@ -11,7 +11,7 @@ import { getChangeOrder, isOutOfDate, ORDER_LIMITS } from "@/lib/office/change-o
 import { getExtra } from "@/lib/office/extras";
 import { getJob } from "@/lib/office/jobs";
 
-export const metadata: Metadata = { title: "Change order — That's Extra" };
+export const metadata: Metadata = { title: "Change order: That’s Extra" };
 
 export default async function ChangeOrderPage({ params }: { params: Promise<{ id: string }> }) {
   const viewer = await requireOffice();
@@ -31,7 +31,7 @@ export default async function ChangeOrderPage({ params }: { params: Promise<{ id
         <div className="print-hidden mb-10 max-w-2xl">
           {!answered ? (
             <p className="mb-5 text-base leading-relaxed text-bright">
-              {extra.askedBy} hasn&apos;t confirmed this yet, and the document says so. You can write it now and print it after.
+              {extra.askedBy} hasn’t confirmed this yet, and the document says so. You can write it now and print it after.
             </p>
           ) : null}
           <OrderForm
@@ -44,7 +44,7 @@ export default async function ChangeOrderPage({ params }: { params: Promise<{ id
               { name: "labor", label: "Labor", kind: "lines", rows: 2, value: order ? order.labor : extra.labor, maxLength: ORDER_LIMITS.labor },
               { name: "material", label: "Material", kind: "lines", rows: 2, value: order ? order.material : extra.material, maxLength: ORDER_LIMITS.material },
               { name: "schedule", label: "Schedule (optional)", kind: "lines", rows: 2, value: order?.schedule, maxLength: ORDER_LIMITS.schedule },
-              { name: "amount", label: "Amount (leave empty if it isn't priced)", kind: "money", value: order?.cents == null ? "" : (order.cents / 100).toFixed(2), maxLength: 20 },
+              { name: "amount", label: "Amount (leave empty if it isn’t priced)", kind: "money", value: order?.cents == null ? "" : (order.cents / 100).toFixed(2), maxLength: 20 },
             ]}
           />
         </div>

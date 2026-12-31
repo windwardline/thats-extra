@@ -27,7 +27,7 @@ export function CrewLink({ make, since }: { make: () => Promise<FormState>; sinc
         <div role="status" className="mt-2 grid gap-4 sm:grid-cols-[1fr_9rem]">
           <div className="min-w-0">
             <p className="text-sm leading-relaxed text-bright">
-              Send this to your foreman. Copy it now, because it&apos;s only shown once. Anyone who has it can log extras on this job.
+              Send this to your foreman. Copy it now, because it’s only shown once. Anyone who has it can log extras on this job.
             </p>
             <p className="my-3 break-all rounded border border-line p-3 text-sm text-bright">{link}</p>
             <CopyButton text={link} label="the crew link" />

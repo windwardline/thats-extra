@@ -8,7 +8,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
         <rect x="2" y="2" width="16" height="17" rx="1.5" fill="#fff" stroke="#1a2225" strokeWidth="1.6" />
         <path d="M5.5 7.5h9M5.5 11h9M5.5 14.5h5" stroke="#1d3d9c" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
-      That&apos;s Extra
+      That’s Extra
     </span>
   );
 }

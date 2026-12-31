@@ -1,34 +1,19 @@
-import { Container, SectionHeading } from "@/components/ui";
-import { DemoForm } from "@/components/demo-form";
+import { draftForDemo } from "@/app/(public)/demo/actions";
+import { DemoPlay } from "@/components/demo-play";
+import { Container } from "@/components/ui";
 import { pageMetadata } from "@/lib/site";
 
 export const metadata = pageMetadata({
   path: "/demo",
-  title: "Demo — That's Extra",
-  description:
-    "File a field report and watch it become a professional change request package.",
+  title: "Demo: That’s Extra",
+  description: "Play the foreman, the superintendent and the office on one sample job, and finish with a change order.",
 });
 
-export default async function DemoPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ sample?: string }>;
-}) {
-  const { sample } = await searchParams;
-
+export default function DemoPage() {
   return (
-    <Container className="py-16 lg:py-20">
-      <div className="print-hidden">
-        <SectionHeading
-          as="h1"
-          eyebrow="Live Demo"
-          title="File the report. Keep the money."
-          lede="Fill in the field report the way a foreman would, or load the sample job. AI drafts the change request on the spot."
-        />
-      </div>
-      <div className="mt-12 max-w-3xl">
-        <DemoForm initialSample={sample === "1"} />
-      </div>
+    <Container className="py-8 lg:py-14">
+      <h1 className="print-hidden mb-6 text-base text-fog">Demo: one extra, from the ask to the change order</h1>
+      <DemoPlay draft={draftForDemo} />
     </Container>
   );
 }
