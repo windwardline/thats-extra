@@ -4,8 +4,10 @@
 --
 --   app.scope       'company', 'owner' or 'signin'
 --   app.company_id  the company, when the scope is 'company'
+--   app.email       the address signing in, when the scope is 'signin'
 --
--- With no scope set, every table with company records reads as empty.
+-- With no scope set, every table with company records reads as empty. Request
+-- limits (rate_counters) hold no company records and need no scope.
 
 -- Gets its password outside the repository. Roles belong to the whole server,
 -- so another database (a parallel test) may already have made it.
@@ -30,10 +32,16 @@ create function app.in_company(company uuid) returns boolean
        and company = nullif(current_setting('app.company_id', true), '')::uuid
   $$;
 
+create function app.signing_in(email text) returns boolean
+  language sql stable set search_path = ''
+  as $$ select app.scope() = 'signin' and email = nullif(current_setting('app.email', true), '') $$;
+
 revoke all on function app.scope() from public;
+revoke all on function app.signing_in(text) from public;
 revoke all on function app.in_company(uuid) from public;
 grant execute on function app.scope() to app_server;
 grant execute on function app.in_company(uuid) to app_server;
+grant execute on function app.signing_in(text) to app_server;
 
 create table companies (
   id uuid primary key default gen_random_uuid(),
@@ -123,14 +131,22 @@ alter table events enable row level security;
 alter table rate_counters enable row level security;
 
 create policy companies_read on companies for select to app_server
-  using (app.in_company(id) or app.scope() in ('owner', 'signin'));
+  using (
+    app.in_company(id)
+    or app.scope() = 'owner'
+    or exists (select 1 from office_users u where u.company_id = companies.id and app.signing_in(u.email))
+  );
 create policy companies_add on companies for insert to app_server
   with check (app.scope() = 'owner');
 create policy companies_change on companies for update to app_server
   using (app.scope() = 'owner') with check (app.scope() = 'owner');
 
 create policy office_users_read on office_users for select to app_server
-  using (app.in_company(company_id) or app.scope() in ('owner', 'signin'));
+  using (
+    app.in_company(company_id)
+    or app.scope() = 'owner'
+    or (app.signing_in(email) and removed_at is null)
+  );
 create policy office_users_add on office_users for insert to app_server
   with check (app.in_company(company_id) or app.scope() = 'owner');
 create policy office_users_change on office_users for update to app_server

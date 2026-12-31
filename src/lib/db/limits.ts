@@ -7,7 +7,9 @@ const KEEP_MS = 2 * 24 * 60 * 60 * 1_000;
 
 /**
  * Counts one use of a limit and says whether it is allowed. Counts live in the
- * database, so every server instance shares them. Keys are stored as hashes.
+ * database, so every server instance shares them. Keys are hashed to keep
+ * addresses out of plain view, not to hide them: someone holding this table
+ * could find an IP address by trying them all. Rows go after two days.
  */
 export function takeLimit(db: Db, limit: Limit, key: string, now: Date): Promise<boolean> {
   const size = limit.windowSeconds * 1_000;
