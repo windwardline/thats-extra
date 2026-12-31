@@ -1,6 +1,6 @@
 # That's Extra — operating contract
 
-Operating contract for AI work in this repo; the global `~/AGENTS.md` still applies. Work here follows the CONVERGE cycle and delivery discipline in `FLEET.md` (windwardline/windwardline) — find → refute → verify yourself → fix → re-rank → test → update → report; enumerate the gates rather than counting them, stage explicit paths, validate before mutating, preserve standing claims, derive populations rather than curating them, and never let a harness failure read as the subject refusing. `FLEET.md` governs where it and this summary differ. That's Extra is a change-order capture and margin-recovery demo for electrical and HVAC subcontractors — landing, live demo, workflow, proposal and contract templates. Live at thats-extra.windwardline.com.
+Operating contract for AI work in this repo; the global `~/AGENTS.md` still applies. Work here follows the CONVERGE cycle and delivery discipline in `FLEET.md` (windwardline/windwardline) — find → refute → verify yourself → fix → re-rank → test → update → report; enumerate the gates rather than counting them, stage explicit paths, validate before mutating, preserve standing claims, derive populations rather than curating them, and never let a harness failure read as the subject refusing. `FLEET.md` governs where it and this summary differ. That's Extra is a change-order capture and margin-recovery demo for electrical and HVAC subcontractors — landing page, live demo and How It Works. Live at thats-extra.windwardline.com.
 
 ## Stack — do not substitute without flagging
 
@@ -24,13 +24,14 @@ Dependabot groups npm production dependencies as `production-dependencies`, npm 
 
 ## Laws
 
-- Navigation has one source of truth: `src/lib/nav.ts`. Header and footer both read it; a new route is added there and nowhere else.
+- Navigation has one source of truth: `src/lib/nav.ts`. Header, footer and sitemap all read it; a new route is added there and nowhere else. Page titles, canonical addresses and link previews come from `pageMetadata` in `src/lib/site.ts`.
+- Public pages say only what the site does today; `src/app/claims.test.ts` holds the line.
 - `/api/generate` never 500s: 400 only on zod failure; Groq errors fall through to the deterministic sample generator (`source: "sample"`). The endpoint is public: it never sends email or calls an automation, because a visitor chooses the address in the report. `src/lib/live-limit.ts` bounds model calls per server instance; over the limit it answers from the sample with `limited: true`. Keep `src/lib/generator.ts` pure — no clock, no randomness, no network. Tests assert determinism, and that the output states nothing the report did not say.
 - Groq config lives in `src/lib/groq.ts`: `GROQ_API_KEY` gates the live path; defaults are `openai/gpt-oss-120b`, 15 s timeout, retries off.
 - The fallback hides a dead model, so three things watch the live path: `GET /api/health` looks the model up at Groq (503 with a reason when it cannot), `production-health.yml` asserts it daily, and `npm run eval` grades real output. Change the model or the prompt only with the evals green; a new failure seen in production becomes a case in `evals/`. The key allows 8,000 tokens a minute, so the evals take about a minute.
 - Vitest collects only `src/**/*.test.ts` in a node environment — a `.tsx` component test is silently ignored. Extend `vitest.config.ts` before writing one.
 - Security headers are platform-applied from `vercel.json` — the house seven-header set, CSP on craft's Next.js shape. The demo form is JS-handled (`onSubmit` + fetch to `/api/generate` under `connect-src 'self'`), so `form-action 'none'` holds; `src/lib/security-headers.test.ts` enforces the set. After a deploy, verify live: `curl -sI https://thats-extra.windwardline.com`.
-- Zapier/Resend/DMARC runbook, disconnected from this app: `docs/zapier/zap-setup.md`. Demo walkthrough: `docs/demo-script.md`.
+- Zapier/Resend/DMARC runbook, disconnected from this app: `docs/zapier/zap-setup.md`.
 
 ## Declared gates
 
