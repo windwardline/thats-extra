@@ -8,7 +8,12 @@ export const maxDuration = 30;
 const MAX_BODY_CHARS = 32_000;
 
 // The Groq key allows 100 requests a day across every app that shares it.
-const allowLive = createLiveLimiter({ perClient: 5, windowMs: 10 * 60 * 1_000, perDay: 40 });
+const allowLive = createLiveLimiter({
+  perClient: 5,
+  windowMs: 10 * 60 * 1_000,
+  perClientDay: 10,
+  perDay: 40,
+});
 
 /** Null, which fails validation, for a body that is oversized or not JSON. */
 async function readBody(req: Request): Promise<unknown> {

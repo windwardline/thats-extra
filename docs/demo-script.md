@@ -20,7 +20,7 @@ Built to the Phase 3 guideline, in the order the rubric lists it:
 4. Close Slack/notifications. Charge the laptop.
 5. **If the room Wi-Fi is questionable:** tether to your phone, and keep a saved PDF of a
    package open. Sample Mode covers a failed model call, not a lost connection.
-6. **Live drafts are limited** to five per ten minutes per connection. Save them for the room.
+6. **Live drafts are limited** to five per ten minutes and ten a day per connection. Save them for the room.
 
 **Timekeeping anchors:** be leaving the landing page by 1:30, clicking Generate by 2:30,
 on the proposal by 3:45.

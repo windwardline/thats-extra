@@ -7,14 +7,16 @@ const DAY_MS = 24 * 60 * 60 * 1_000;
  * firewall rule is what would make the limit global.
  */
 export function createLiveLimiter(
-  limits: { perClient: number; windowMs: number; perDay: number },
+  limits: { perClient: number; windowMs: number; perClientDay: number; perDay: number },
 ): (client: string, now: number) => boolean {
   // Only allowed calls are recorded, so memory is bounded by perDay.
   let calls: { client: string; at: number }[] = [];
   return (client, now) => {
     calls = calls.filter((c) => now - c.at < DAY_MS);
     if (calls.length >= limits.perDay) return false;
-    const recent = calls.filter((c) => c.client === client && now - c.at < limits.windowMs);
+    const own = calls.filter((c) => c.client === client);
+    if (own.length >= limits.perClientDay) return false;
+    const recent = own.filter((c) => now - c.at < limits.windowMs);
     if (recent.length >= limits.perClient) return false;
     calls.push({ client, at: now });
     return true;

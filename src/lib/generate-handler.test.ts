@@ -29,7 +29,7 @@ describe("handleGenerate", () => {
     vi.stubEnv("GROQ_API_KEY", "gsk-test");
     const r = await handleGenerate(MIDTOWN_SCENARIO, { generate: vi.fn().mockRejectedValue(new Error("boom")) });
     expect(r.status).toBe(200);
-    expect(r.json).toMatchObject({ source: "sample" });
+    expect(r.json).toMatchObject({ source: "sample", limited: false });
   });
 
   it("uses the sample and says so when live generation is not allowed", async () => {

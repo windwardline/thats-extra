@@ -28,8 +28,9 @@ deliverables (proposal + contract templates).
 
 **Limits.** `/api/generate` is public, so it calls nothing but the model and it is bounded: every
 field has a maximum length, bodies over 32,000 characters are refused, and each visitor gets five
-live drafts per ten minutes, with 40 a day overall. Past a limit the sample generator answers. The
-counts live in server memory, so each running instance keeps its own.
+live drafts per ten minutes and ten a day, with 40 a day overall. Past a limit the sample generator
+answers. A few callers can still use up the overall cap. The counts live in server memory, so each
+running instance keeps its own.
 
 **Generation flow:**
 
