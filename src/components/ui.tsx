@@ -78,19 +78,22 @@ export function SectionHeading({
   eyebrow,
   title,
   lede,
+  as: Heading = "h2",
 }: {
   eyebrow?: string;
   title: string;
   lede?: string;
+  /** "h1" for the heading that names the page. */
+  as?: "h1" | "h2";
 }) {
   return (
     <div className="max-w-2xl">
       {eyebrow ? (
         <p className="font-utility text-xs uppercase tracking-[0.2em] text-amber">{eyebrow}</p>
       ) : null}
-      <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-bright sm:text-4xl">
+      <Heading className="mt-3 font-display text-3xl font-semibold tracking-tight text-bright sm:text-4xl">
         {title}
-      </h2>
+      </Heading>
       {lede ? <p className="mt-4 text-lg leading-relaxed text-fog">{lede}</p> : null}
     </div>
   );

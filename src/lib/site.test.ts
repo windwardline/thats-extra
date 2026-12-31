@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { alt } from "@/app/opengraph-image";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { NAV } from "@/lib/nav";
@@ -15,6 +16,15 @@ describe("site metadata", () => {
       siteName: "That's Extra",
     });
     expect(m.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+
+  // A page that sets its own preview text replaces the inherited block, image
+  // included, so each page has to name the image itself.
+  it("keeps the preview image on every page", () => {
+    const m = pageMetadata({ path: "/demo", title: "Demo", description: "Try it." });
+    const image = { url: "/opengraph-image", width: 1200, height: 630, alt };
+    expect(m.openGraph).toMatchObject({ images: [image] });
+    expect(m.twitter).toMatchObject({ images: [image] });
   });
 
   it("lists the home page and every menu page in the sitemap", () => {

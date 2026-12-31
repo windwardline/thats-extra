@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
+import { PREVIEW_IMAGE } from "@/lib/site";
 
-export const alt = "Every “Can You Just...” Should Come With a Change Order.";
-export const size = { width: 1200, height: 630 };
+export const alt = PREVIEW_IMAGE.alt;
+export const size = { width: PREVIEW_IMAGE.width, height: PREVIEW_IMAGE.height };
 export const contentType = "image/png";
 
 export default function OpengraphImage() {

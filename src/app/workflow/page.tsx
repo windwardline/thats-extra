@@ -33,6 +33,7 @@ export default function WorkflowPage() {
       <section className="border-b border-line">
         <Container className="py-12 lg:py-20">
           <SectionHeading
+            as="h1"
             eyebrow="How It Works"
             title="Three steps from the request to the paperwork."
             lede="The foreman reports it. AI drafts it. You decide what goes out."

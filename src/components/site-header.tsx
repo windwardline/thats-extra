@@ -5,7 +5,7 @@ import { NAV } from "@/lib/nav";
 export function SiteHeader() {
   return (
     <header className="print-hidden sticky top-0 z-50 border-b border-line bg-ink/90 backdrop-blur">
-      <Container className="flex min-h-16 flex-wrap items-center justify-between gap-x-4">
+      <Container className="flex min-h-16 flex-wrap items-center justify-between gap-x-2">
         <Link
           href="/"
           className="inline-flex min-h-11 items-center whitespace-nowrap font-display text-base font-bold tracking-tight text-bright sm:text-lg"

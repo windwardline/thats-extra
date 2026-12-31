@@ -20,6 +20,7 @@ export default async function DemoPage({
     <Container className="py-16 lg:py-20">
       <div className="print-hidden">
         <SectionHeading
+          as="h1"
           eyebrow="Live Demo"
           title="File the report. Keep the money."
           lede="Fill in the field report the way a foreman would, or load the sample job. AI drafts the change request on the spot."
