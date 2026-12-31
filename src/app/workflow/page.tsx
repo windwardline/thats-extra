@@ -35,8 +35,8 @@ export default function WorkflowPage() {
           <SectionHeading
             as="h1"
             eyebrow="How It Works"
-            title="Three steps from the request to the paperwork."
-            lede="The foreman reports it. AI drafts it. You decide what goes out."
+            title="What happens after “can you just.”"
+            lede="The foreman reports it and AI drafts it. You decide what goes out."
           />
         </Container>
       </section>
@@ -79,8 +79,8 @@ export default function WorkflowPage() {
           <div className="mt-10 max-w-2xl rounded-lg border border-line bg-surface p-5">
             <h2 className="font-display text-base font-semibold text-bright">What the demo does</h2>
             <p className="mt-2 text-sm leading-relaxed text-fog">
-              The demo runs the drafting step. It saves nothing and sends nothing. Your report goes
-              to an outside AI provider for drafting, so use example details.
+              The demo runs the drafting step. It doesn&apos;t save your report or email it to anyone.
+              The report does go to an outside AI provider for drafting, so use example details.
             </p>
             <div className="mt-5">
               <Button href="/demo">Try the demo</Button>

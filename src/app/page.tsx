@@ -138,8 +138,8 @@ export default function Home() {
               ))}
             </ol>
             <p className="mt-10 max-w-2xl border-l-2 border-amber pl-5 text-lg font-medium leading-relaxed text-bright">
-              You did the work. You bought the material. You even stayed late. The only thing
-              you didn&apos;t do was get paid.
+              You did the work, bought the material and stayed late. The only thing you
+              didn&apos;t do was get paid.
             </p>
           </Reveal>
         </Container>
@@ -167,7 +167,7 @@ export default function Home() {
           <Reveal>
             <SectionHeading
               eyebrow="See It Work"
-              title="One revised ceiling plan. Twelve relocated fixtures. One change request."
+              title="A revised ceiling plan moved twelve fixtures."
               lede={`${MIDTOWN_SCENARIO.companyName} gets a revised RCP after rough-in on the ${MIDTOWN_SCENARIO.projectName}. Here's the field report — and the change request it becomes.`}
             />
           </Reveal>
