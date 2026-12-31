@@ -21,6 +21,19 @@ describe("nameRequester", () => {
     );
   });
 
+  it("does not mistake a short name for part of another word", () => {
+    const report = { ...MIDTOWN_SCENARIO, requestedBy: "Al, GC superintendent", requestedOn: "" };
+    expect(nameRequester(`${OPENING} It also shifts the whips.`, report)).toContain("Requested by: Al, GC");
+    const named = `${OPENING} Al's direction was verbal.`;
+    expect(nameRequester(named, report)).toBe(named);
+  });
+
+  it("stays above the signature in a short email", () => {
+    expect(nameRequester("Hi,\n\nTwelve fixtures moved.\n\nThanks,\nDave", MIDTOWN_SCENARIO)).toBe(
+      `Hi,\n\nTwelve fixtures moved.\n\n${LINE}\n\nThanks,\nDave`,
+    );
+  });
+
   it("separates the line when the draft uses single line breaks", () => {
     expect(nameRequester(`Hi,\n${OPENING}\nLabor: six hours.`, MIDTOWN_SCENARIO)).toBe(
       `Hi,\n${OPENING}\n\n${LINE}\n\nLabor: six hours.`,

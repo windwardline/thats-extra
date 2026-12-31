@@ -33,6 +33,9 @@ function mentionsDate(text: string, iso: string): boolean {
   );
 }
 
+/** Whole words only, so "Al" is not found inside "also". */
+const words = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+
 /**
  * Makes sure a draft says who asked for the change, and when. The prompt asks
  * for both and the model still leaves them out, so a missing name or date is
@@ -42,13 +45,13 @@ export function nameRequester(draft: string, report: FieldReport): string {
   const name = report.requestedBy.split(",")[0].trim();
   const text = plain(draft);
   const dated = !report.requestedOn || mentionsDate(text, report.requestedOn);
-  if (text.includes(plain(name)) && dated) return draft;
+  if (words(draft).includes(words(name)) && dated) return draft;
 
   const lines = draft.split("\n");
-  const opening = lines.findIndex(
-    (line) => line.length >= PARAGRAPH_LENGTH && !/^(to|subject):/i.test(line),
-  );
-  const at = opening === -1 ? lines.length : opening + 1;
+  const body = lines.map((line) => (/^(to|subject):/i.test(line) ? 0 : line.length));
+  const paragraph = body.findIndex((length) => length >= PARAGRAPH_LENGTH);
+  const opening = paragraph === -1 ? body.indexOf(Math.max(...body)) : paragraph;
+  const at = opening + 1;
   const before = lines.slice(0, at).join("\n").trimEnd();
   const after = lines.slice(at).join("\n").trim();
   return [before, requestLine(report), after].filter(Boolean).join("\n\n");
