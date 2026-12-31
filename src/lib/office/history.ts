@@ -17,8 +17,11 @@ export function describe({ kind, detail }: Pick<HistoryLine, "kind" | "detail">)
       return "The link was opened";
     case "extra_answered":
       return detail.answer === "disputed" ? `Disputed it: ${text(detail.reason)}` : "Confirmed asking for it";
-    case "extra_revised":
-      return `Corrected the request. It read: "${text((detail.from as { request?: string } | undefined)?.request)}"`;
+    case "extra_revised": {
+      const was = (detail.from ?? {}) as Record<string, unknown>;
+      const place = text(was.location);
+      return `Corrected the request. It read: "${text(was.request)}", asked for by ${text(was.askedBy)}${place ? `, at ${place}` : ""}`;
+    }
     case "notes_changed":
       return "Changed the job notes";
     case "extra_voided":

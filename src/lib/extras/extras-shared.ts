@@ -14,12 +14,15 @@ export type Extra = ExtraInput & {
   status: Status;
   createdAt: Date;
   voidReason: string | null;
+  /** When the office last changed the wording, who asked, or where. */
+  correctedAt: Date | null;
   /** The newest link for this version of the request, if one was made. */
   linkMadeAt: Date | null;
   linkExpiresAt: Date | null;
   openedAt: Date | null;
   answeredAt: Date | null;
   answeredName: string | null;
+  answer: "confirmed" | "disputed" | null;
   reason: string | null;
 };
 
@@ -39,6 +42,7 @@ export type Shown = RequestInput & {
   number: number;
   loggedBy: string;
   loggedAt: string;
+  correctedAt?: string | null;
   started: boolean;
   statement: string;
 };

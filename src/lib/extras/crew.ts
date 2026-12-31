@@ -15,7 +15,7 @@ async function holder(db: Db, token: string): Promise<{ companyId: string; hash:
   if (!isToken(token)) return null;
   const hash = fingerprint(token);
   const [link] = await asLink(db, hash, (tx) =>
-    tx.query<{ companyId: string }>(`select company_id as "companyId" from crew_links where revoked_at is null`),
+    tx.query<{ companyId: string }>(`select company_id as "companyId" from crew_links where token_hash = $1 and revoked_at is null`, [hash]),
   );
   return link ? { companyId: link.companyId, hash } : null;
 }
@@ -32,6 +32,9 @@ const jobOf = async (tx: Tx, companyId: string, hash: string): Promise<CrewJob |
       [companyId, hash],
     )
   )[0];
+
+/** Whether a crew link still works. */
+export const isCrewLink = async (db: Db, token: string) => (await holder(db, token)) !== null;
 
 /** The job behind a crew link, and its extras. */
 export async function crewView(db: Db, token: string): Promise<{ job: CrewJob; extras: Extra[] } | null> {

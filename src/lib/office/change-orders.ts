@@ -15,6 +15,10 @@ const orderSchema = z.object({
   schedule: z.string().trim().max(ORDER_LIMITS.schedule),
   cents: z.int().min(0).max(99_999_999_999).nullable(),
 });
+const seenSchema = z.object({
+  version: z.int().min(1),
+  status: z.enum(["not_sent", "waiting", "confirmed", "disputed"]),
+});
 export type OrderInput = z.infer<typeof orderSchema>;
 /** `version` and `status` are the extra's own when this was last saved. */
 export type ChangeOrder = OrderInput & { version: number; status: string; updatedAt: Date };
@@ -44,10 +48,13 @@ export async function saveChangeOrder(
   db: Db,
   actor: OfficeActor,
   extraId: string,
+  /** The extra as the page showed it. Wording saved from an old page stays marked as old. */
+  seen: Pick<ChangeOrder, "version" | "status">,
   input: OrderInput,
 ): Promise<Result<null>> {
   const parsed = orderSchema.safeParse(input);
-  if (!parsed.success) return refuse("invalid");
+  const from = seenSchema.safeParse(seen);
+  if (!parsed.success || !from.success) return refuse("invalid");
   const o = parsed.data;
   return officeWrite(db, actor, async (tx) => {
     const extra = await lockExtra(tx, actor.companyId, extraId);
@@ -58,7 +65,7 @@ export async function saveChangeOrder(
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        on conflict (extra_id) do update set version = $3, status = $4, title = $5, scope = $6, labor = $7,
          material = $8, schedule = $9, amount_cents = $10, updated_at = clock_timestamp()`,
-      [extraId, actor.companyId, extra.version, extra.status, o.title, o.scope, o.labor, o.material, o.schedule, o.cents],
+      [extraId, actor.companyId, from.data.version, from.data.status, o.title, o.scope, o.labor, o.material, o.schedule, o.cents],
     );
     await addEvent(tx, actor, {
       companyId: actor.companyId,

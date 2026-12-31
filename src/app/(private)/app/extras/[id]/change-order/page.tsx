@@ -22,21 +22,21 @@ export default async function ChangeOrderPage({ params }: { params: Promise<{ id
   if (!found || !job) notFound();
   const { extra } = found;
   const order = await getChangeOrder(db, viewer, id);
-  const answered = extra.status === "confirmed" || extra.status === "disputed" ? extra.status : null;
+  const answered = extra.answer;
   const editable = extra.status !== "void" && !viewer.suspended;
   const stale = !!order && isOutOfDate(order, extra);
   return (
-    <OfficeFrame viewer={viewer} title="Change order" back={{ href: `/app/extras/${extra.id}`, label: `extra ${extra.number}` }}>
+    <OfficeFrame viewer={viewer} title="Change order" back={{ href: `/app/extras/${extra.id}`, label: `extra ${extra.number}` }} wide>
+      <div className={order && editable ? "grid items-start gap-x-12 gap-y-10 lg:grid-cols-[22rem_minmax(0,1fr)] print:block" : ""}>
       {editable ? (
-        <div className="print-hidden mb-10 max-w-2xl">
+        <div className="print-hidden max-w-2xl">
           {!answered ? (
             <p className="mb-5 text-base leading-relaxed text-bright">
               {extra.askedBy} hasn’t confirmed this yet, and the document says so. You can write it now and print it after.
             </p>
           ) : null}
           <OrderForm
-            key={order?.updatedAt.toISOString() ?? "new"}
-            save={saveOrder.bind(null, extra.id)}
+            save={saveOrder.bind(null, extra.id, { version: extra.version, status: extra.status })}
             draft={writeWording.bind(null, extra.id)}
             fields={[
               { name: "title", label: "Title", value: order?.title, maxLength: ORDER_LIMITS.title },
@@ -50,14 +50,16 @@ export default async function ChangeOrderPage({ params }: { params: Promise<{ id
         </div>
       ) : null}
       {order ? (
-        <>
+        <div className="min-w-0 max-w-3xl">
           <div className="print-hidden mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="min-w-0 flex-1 text-sm text-bright">
               {extra.status === "void"
-                ? "This extra was voided."
+                ? null
                 : stale
                   ? "The request or its answer changed after this was saved. Check the wording, then save it again."
-                  : null}
+                  : answered === "disputed"
+                    ? `${extra.answeredName} disputed this. Settle it before you send this out.`
+                    : null}
             </p>
             <PrintButton />
           </div>
@@ -74,14 +76,17 @@ export default async function ChangeOrderPage({ params }: { params: Promise<{ id
               askedBy: extra.askedBy,
               loggedBy: extra.loggedBy,
               loggedAt: extra.createdAt.toISOString(),
+              correctedAt: extra.correctedAt?.toISOString() ?? null,
               answer:
                 answered && extra.answeredName && extra.answeredAt
                   ? { answer: answered, name: extra.answeredName, at: extra.answeredAt.toISOString(), reason: extra.reason }
                   : null,
             }}
+            voided={extra.voidReason}
           />
-        </>
+        </div>
       ) : null}
+      </div>
     </OfficeFrame>
   );
 }

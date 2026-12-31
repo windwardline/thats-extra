@@ -19,14 +19,21 @@ export function OrderForm({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const [pending, start] = useTransition();
   const field = (name: string) =>
     box.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`) ?? null;
 
+  const typed = () => [field("title")?.value ?? "", field("scope")?.value ?? ""].join("\n").trim();
+
   function write() {
+    setAsking(false);
+    setNote(null);
+    const before = typed();
     start(async () => {
       const result = await saveOnce(draft);
       if ("error" in result) return setNote(result.error);
+      if (typed() !== before) return setNote("You kept writing, so we left your words alone.");
       for (const name of ["title", "scope"] as const) {
         const target = field(name);
         if (target) target.value = result[name];
@@ -35,12 +42,26 @@ export function OrderForm({
     });
   }
 
+  const button = `${buttonGhost} min-h-11 px-4 text-sm font-semibold`;
+
   return (
     <div ref={box}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={pending} onClick={write} className={`${buttonGhost} min-h-11 px-4 text-sm font-semibold`}>
-          {pending ? "Writing" : "Draft the title and work for me"}
-        </button>
+        {asking ? (
+          <>
+            <p className="w-full text-sm text-bright">This replaces the title and work you have now.</p>
+            <button type="button" autoFocus onClick={write} className={button}>
+              Replace them
+            </button>
+            <button type="button" onClick={() => setAsking(false)} className={button}>
+              Keep mine
+            </button>
+          </>
+        ) : (
+          <button type="button" disabled={pending} onClick={() => (typed() ? setAsking(true) : write())} className={button}>
+            {pending ? "Writing" : "Draft the title and work for me"}
+          </button>
+        )}
         <p role="status" className="text-sm text-bright">
           {note}
         </p>

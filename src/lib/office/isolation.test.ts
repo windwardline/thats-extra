@@ -65,7 +65,7 @@ async function side(name: string): Promise<Side> {
   if (!extra.ok) throw new Error(extra.reason);
   const entryId = randomUUID();
   await billing.addBilling(t.app, actor, extra.value.id, entryId, entry);
-  await changeOrders.saveChangeOrder(t.app, actor, extra.value.id, order);
+  await changeOrders.saveChangeOrder(t.app, actor, extra.value.id, { version: 1, status: "not_sent" }, order);
   await extras.makeCrewLink(t.app, actor, job.value.id);
   return { actor, gc: gc.value, job: job.value, extra: extra.value, entryId };
 }
@@ -142,7 +142,7 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await extras.sendExtra(t.app, a.actor, b.extra.id, new Date())).toEqual(refused);
   },
   reviseExtra: async () => {
-    expect(await extras.reviseExtra(t.app, a.actor, b.extra.id, logged("A"))).toEqual(refused);
+    expect(await extras.reviseExtra(t.app, a.actor, b.extra.id, 1, logged("A"))).toEqual(refused);
   },
   saveNotes: async () => {
     expect(await extras.saveNotes(t.app, a.actor, b.extra.id, { labor: "x", material: "", started: true })).toEqual(refused);
@@ -177,7 +177,7 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await changeOrders.getChangeOrder(t.app, a.actor, b.extra.id)).toBeNull();
   },
   saveChangeOrder: async () => {
-    expect(await changeOrders.saveChangeOrder(t.app, a.actor, b.extra.id, order)).toEqual(refused);
+    expect(await changeOrders.saveChangeOrder(t.app, a.actor, b.extra.id, { version: 1, status: "not_sent" }, order)).toEqual(refused);
   },
 };
 

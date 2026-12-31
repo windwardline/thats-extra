@@ -5,13 +5,13 @@ import { ActionButton } from "@/components/action-button";
 import { OfficeFrame } from "@/components/office-frame";
 import { OfficeSend } from "@/components/office-send";
 import { RecordForm } from "@/components/record-form";
-import { AnswerStamp, Sheet, StatusMark, TicketHead, Written } from "@/components/ticket";
+import { AnswerStamp, Sheet, StatusMark, TicketHead, VoidStamp, Written } from "@/components/ticket";
 import { Button } from "@/components/ui";
 import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { LIMITS } from "@/lib/extras/extras-shared";
 import { BILLING_LABELS, firstName, formatDay, formatMoney, formatWhen } from "@/lib/format";
-import { BILLING_KINDS, listBilling, totals } from "@/lib/office/billing";
+import { BILLING_KINDS, billingStatus, listBilling, totals } from "@/lib/office/billing";
 import { getChangeOrder, isOutOfDate } from "@/lib/office/change-orders";
 import { getExtra, type HistoryLine } from "@/lib/office/extras";
 import { describe } from "@/lib/office/history";
@@ -51,7 +51,7 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
       <Sheet>
         <TicketHead company={viewer.companyName} job={`${job.name}, for ${job.gcName}`} number={extra.number} />
         <dl className="mt-3 space-y-2.5">
-          <Written label="Extra work requested" large>
+          <Written label="Extra work requested" large struck={extra.status === "void"}>
             {extra.request}
           </Written>
           <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
@@ -59,6 +59,7 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
             {extra.location ? <Written label="Where">{extra.location}</Written> : null}
             <Written label="Written down by">
               {extra.loggedBy}, {when(extra.createdAt)}
+              {extra.correctedAt ? `. Corrected by the office, ${when(extra.correctedAt)}` : null}
             </Written>
             <Written label="Work started?">{extra.started ? "Yes" : "Not yet"}</Written>
           </div>
@@ -69,11 +70,11 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
               <AnswerStamp answer={answer} name={extra.answeredName} when={when(extra.answeredAt)} />
               {extra.reason ? <p className="mt-4 break-words text-base text-bright">They said: {extra.reason}</p> : null}
             </>
+          ) : extra.status === "void" ? (
+            <VoidStamp reason={extra.voidReason} />
           ) : (
             <StatusMark status={extra.status}>
-              {extra.status === "void"
-                ? `: ${extra.voidReason}`
-                : ranOut
+              {ranOut
                   ? ": the link ran out"
                   : extra.status === "waiting"
                     ? ` on ${firstName(extra.askedBy)}. ${extra.openedAt ? `Opened ${when(extra.openedAt)}` : "Not opened yet"}.`
@@ -110,6 +111,9 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
             </div>
           ))}
         </dl>
+        {billingStatus(entries) === "rejected" ? (
+          <p className="mt-3 text-base font-medium text-bright">The GC rejected the last amount submitted.</p>
+        ) : null}
         {entries.length ? (
           <ul className="mt-4 divide-y divide-line border-y border-line">
             {entries.map((entry) => (
@@ -144,7 +148,7 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
                 button="Add entry"
                 fields={[
                   { name: "kind", label: "What happened", kind: "choice", half: true, options: BILLING_KINDS.map((k) => ({ value: k, label: BILLING_LABELS[k] })) },
-                  { name: "amount", label: "Amount", kind: "money", maxLength: 20, half: true },
+                  { name: "amount", label: "Amount", kind: "money", value: order?.cents == null ? "" : (order.cents / 100).toFixed(2), maxLength: 20, half: true },
                   { name: "dated", label: "Date on the paperwork", kind: "date", value: today, half: true },
                   { name: "note", label: "Note (optional)", maxLength: 300, half: true },
                 ]}
@@ -156,11 +160,10 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
 
       <section className="mt-10">
         <h2 className={heading}>Job notes</h2>
-        <p className="mb-3 mt-1 text-sm text-fog">Only your office sees these.</p>
+        <p className="mb-3 mt-1 text-sm text-fog">The page the superintendent answers doesn’t show these. They start off the labor and material on the change order.</p>
         {live ? (
           <div className="max-w-xl">
             <RecordForm
-              key={`${extra.labor}|${extra.material}|${extra.started}`}
               action={changeNotes.bind(null, extra.id)}
               button="Save notes"
               keep

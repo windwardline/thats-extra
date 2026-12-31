@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { SendPanel } from "@/components/send-panel";
 import { buttonPrimary } from "@/components/ui";
 import { saveOnce } from "@/components/use-save";
-import type { SendAnswer } from "@/lib/forms";
+import { LOST_LINK, type SendAnswer } from "@/lib/forms";
 
 /** Makes the superintendent's link from the office. */
 export function OfficeSend({ make, again }: { make: () => Promise<SendAnswer>; again: boolean }) {
@@ -12,14 +12,14 @@ export function OfficeSend({ make, again }: { make: () => Promise<SendAnswer>; a
   const [pending, start] = useTransition();
   if (answer && "sent" in answer) {
     const { link, message, askedBy } = answer.sent;
-    return <SendPanel key={link} link={link} message={message} askedBy={askedBy} onDone={() => setAnswer(null)} />;
+    return <SendPanel key={link} link={link} message={message} askedBy={askedBy} again={again} onDone={() => setAnswer(null)} />;
   }
   return (
     <div>
       <button
         type="button"
         disabled={pending}
-        onClick={() => start(async () => setAnswer(await saveOnce(make)))}
+        onClick={() => start(async () => setAnswer(await saveOnce(make, again ? LOST_LINK : undefined)))}
         className={`${buttonPrimary} min-h-11 px-5 text-base font-semibold`}
       >
         {pending ? "Making it" : again ? "Make a new link" : "Get the confirmation link"}

@@ -20,7 +20,7 @@ const STEPS: { who: string; paper: string; title: string; body: ReactNode }[] = 
     who: "Foreman",
     paper: "sheet-pink",
     title: "Write it down on the spot",
-    body: "What was asked for, who asked, and where. Hours and material if you know them, and those go to your office only. If the signal drops, what you typed is still on the phone.",
+    body: "What was asked for, who asked, and where. Hours and material if you know them, which your office uses to price it. If the signal drops, what you typed is still on the phone.",
   },
   {
     who: "Foreman",

@@ -23,9 +23,18 @@ describe("a draft from the model", () => {
     ["a number nobody entered", { ...good, scope: "Relocate 14 fixtures on level 3." }],
     ["a price nobody entered", { ...good, scope: "Relocate 12 fixtures for $6." }],
     ["a placeholder", { ...good, scope: "Relocate 12 fixtures. Contact [Phone]." }],
+    ["a number nobody entered", { ...good, scope: "Relocate four fixtures on level 3." }],
     ["a claim that someone agreed", { ...good, scope: "Relocate 12 fixtures as approved by the GC." }],
+    ["a claim that someone agreed", { ...good, scope: "Relocate 12 fixtures with the GC’s approval." }],
+    ["a claim that someone agreed", { ...good, scope: "Relocate 12 fixtures, signed off by the superintendent." }],
   ])("is refused for %s", (problem, wording) => {
     expect(problemWith(wording, note)).toBe(problem);
+  });
+
+  it("may write a number as a word or in digits", () => {
+    const words = { ...note, request: "Move three lights 6 ft", location: "" };
+    expect(problemWith({ title: "Relocate 3 lights", scope: "Relocate 3 lights by 6 ft." }, words)).toBeNull();
+    expect(problemWith({ title: "Relocate three lights", scope: "Relocate three lights by six ft." }, words)).toBeNull();
   });
 
   it("is refused for losing an equipment tag or sheet number", () => {

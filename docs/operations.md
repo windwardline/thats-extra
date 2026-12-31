@@ -50,15 +50,17 @@ line that starts `sign-in:`.
 | Drafts for all offices | 25 a day |
 | Demo drafts for one visitor | 5 a day |
 | Demo drafts for everyone | 25 a day |
-| Extras and new links from one visitor on a crew link | 60 an hour |
-| Answers and opens from one visitor on confirmation links | 60 an hour |
+| Extras and new links on one crew link | 60 an hour |
+| Answers from one visitor on confirmation links | 60 an hour |
 
 Over a draft limit, the wording comes from the foreman's note. The Groq key is shared with other apps and
 allows 100 requests a day in all.
 
 A crew link works until the office replaces it or closes the job. Replace it when a foreman leaves or a phone is
 lost. A confirmation link lasts 30 days. We store no link, only its fingerprint, so a lost one can't be looked up:
-make a new one, which retires the old.
+make a new one, which retires the old. The database reads a link in its own scope, `link`, which shows the one row
+with that fingerprint (`app.holds_link`). A trigger, `confirmations_keep_answer`, refuses any change to what a page
+showed or to an answer once it is given.
 
 ## Rotating a key
 

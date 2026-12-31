@@ -97,12 +97,12 @@ const calls = (o: Office): Record<string, () => Promise<unknown>> => ({
   logFromOffice: () => actions.logFromOffice(o.jobId, form(lights as never)),
   getLink: () => actions.getLink(o.extraId),
   newCrewLink: () => actions.newCrewLink(o.jobId),
-  correctRequest: () => actions.correctRequest(o.extraId, form({ ...lights, request: "Other" } as never)),
+  correctRequest: () => actions.correctRequest(o.extraId, 1, form({ ...lights, request: "Other" } as never)),
   changeNotes: () => actions.changeNotes(o.extraId, form({ labor: "9 hours", material: "" })),
   voidWithReason: () => actions.voidWithReason(o.extraId, form({ reason: "Twice" })),
   addEntry: () => actions.addEntry(o.extraId, form({ kind: "submitted", amount: "10", dated: "2027-01-02", note: "" })),
   strikeEntry: () => actions.strikeEntry(o.extraId, randomUUID()),
-  saveOrder: () => actions.saveOrder(o.extraId, form({ title: "T", scope: "S", amount: "" })),
+  saveOrder: () => actions.saveOrder(o.extraId, { version: 1, status: "not_sent" }, form({ title: "T", scope: "S", amount: "" })),
   writeWording: () => actions.writeWording(o.extraId),
 });
 const pages = { ExtraPage, CorrectPage, OrderPage };
@@ -166,7 +166,7 @@ describe("extras: the office's pages", () => {
   });
 
   it("prints the answer from the record, and says so when there is none", async () => {
-    expect(await actions.saveOrder(ours.extraId, form({ title: "Relocate", scope: "Move them.", amount: "1,850" }))).toHaveProperty("done");
+    expect(await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent" }, form({ title: "Relocate", scope: "Move them.", amount: "1,850" }))).toHaveProperty("done");
     expect(await show(OrderPage, ours.extraId)).toContain("Sam Ortiz has not answered yet.");
     const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, new Date()));
     must(await answerConfirmation(t.app, token, { answer: "confirmed", name: "Samuel Ortiz", reason: "", ip: "x", browser: "x" }, new Date()));
@@ -179,7 +179,7 @@ describe("extras: the office's pages", () => {
 
   it("asks again for an amount it cannot read, and for what is missing", async () => {
     expect(await actions.addEntry(ours.extraId, form({ kind: "paid", amount: "ten", dated: "2027-01-02" }))).toMatchObject({ field: "amount" });
-    expect(await actions.saveOrder(ours.extraId, form({ title: "", scope: "x", amount: "" }))).toMatchObject({ field: "title" });
+    expect(await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent" }, form({ title: "", scope: "x", amount: "" }))).toMatchObject({ field: "title" });
     expect(await actions.logFromOffice(ours.jobId, form({ request: "x", askedBy: " " }))).toMatchObject({ field: "askedBy" });
   });
 
@@ -194,6 +194,23 @@ describe("extras: the office's pages", () => {
     expect(html).toContain("Logged twice");
     expect(html.match(/<main[\s\S]*<\/main>/)![0]).not.toContain("<form");
     expect(await outcome(CorrectPage(props(ours.extraId)))).toMatch(/404/);
+  });
+
+  it("prints a voided change order as void, with the answer it had", async () => {
+    await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent" }, form({ title: "Relocate", scope: "Move them.", amount: "" }));
+    const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, new Date()));
+    must(await answerConfirmation(t.app, token, { answer: "confirmed", name: "Samuel Ortiz", reason: "", ip: "x", browser: "x" }, new Date()));
+    await actions.voidWithReason(ours.extraId, form({ reason: "Logged twice" }));
+    const html = await show(OrderPage, ours.extraId);
+    expect(html).toContain("Logged twice");
+    expect(html).toContain("Samuel Ortiz");
+    expect(html).not.toContain("has not answered yet");
+  });
+
+  it("says when the office reworded what the foreman wrote", async () => {
+    expect(await show(ExtraPage, ours.extraId)).not.toContain("Corrected by the office");
+    await outcome(actions.correctRequest(ours.extraId, 1, form({ ...lights, request: "Move 14" } as never)));
+    expect(await show(ExtraPage, ours.extraId)).toContain("Corrected by the office");
   });
 
   it("downloads as a file nobody else keeps", async () => {

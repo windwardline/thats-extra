@@ -72,12 +72,12 @@ export async function newCrewLink(jobId: string): Promise<FormState> {
   return { done: "Send this to your foreman. Copy it now: it is only shown once.", copy: crewUrl(result.value.token) };
 }
 
-export async function correctRequest(extraId: string, form: FormData): Promise<FormState> {
+export async function correctRequest(extraId: string, seen: number, form: FormData): Promise<FormState> {
   const text = words(form);
   if (!text("request").trim()) return { field: "request", error: "Write what they asked for." };
   if (!text("askedBy").trim()) return { field: "askedBy", error: "Write the name of the person who asked." };
   const input = { request: text("request"), askedBy: text("askedBy"), location: text("location") };
-  const result = await attempt(async () => reviseExtra(getDb(), await requireOffice(), String(extraId), input));
+  const result = await attempt(async () => reviseExtra(getDb(), await requireOffice(), String(extraId), Number(seen), input));
   if (!result.ok) return { error: explain(result.reason) };
   redirect(`/app/extras/${extraId}`);
 }
@@ -110,7 +110,11 @@ export async function strikeEntry(extraId: string, entryId: string): Promise<For
   return changed(async () => strikeBilling(getDb(), await requireOffice(), String(extraId), String(entryId)));
 }
 
-export async function saveOrder(extraId: string, form: FormData): Promise<FormState> {
+export async function saveOrder(
+  extraId: string,
+  seen: { version: number; status: string },
+  form: FormData,
+): Promise<FormState> {
   const text = words(form);
   const cents = text("amount").trim() ? readDollars(text("amount")) : null;
   if (text("amount").trim() && cents === null) return { field: "amount", error: AMOUNT };
@@ -124,10 +128,10 @@ export async function saveOrder(extraId: string, form: FormData): Promise<FormSt
     schedule: text("schedule"),
     cents,
   };
-  const failed = await changed(async () => saveChangeOrder(getDb(), await requireOffice(), String(extraId), input), {
+  const failed = await changed(async () => saveChangeOrder(getDb(), await requireOffice(), String(extraId), seen, input), {
     invalid: "Something is too long. Shorten it, then save again.",
   });
-  return failed ?? { done: "Saved. The document below is up to date." };
+  return failed ?? { done: "Saved. The document is up to date." };
 }
 
 export async function writeWording(extraId: string): Promise<Draft | { error: string }> {

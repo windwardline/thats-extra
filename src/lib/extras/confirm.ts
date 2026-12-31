@@ -33,7 +33,7 @@ const ROW = `select id, company_id as "companyId", extra_id as "extraId", versio
                from confirmations`;
 
 const held = async (db: Db, token: string): Promise<Row | undefined> =>
-  isToken(token) ? (await asLink(db, fingerprint(token), (tx) => tx.query<Row>(ROW)))[0] : undefined;
+  isToken(token) ? (await asLink(db, fingerprint(token), (tx) => tx.query<Row>(`${ROW} where token_hash = $1`, [fingerprint(token)])))[0] : undefined;
 
 function stateOf(row: Row, now: Date): "answered" | "expired" | "replaced" | "open" {
   if (row.expiresAt <= now) return "expired";

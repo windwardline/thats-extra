@@ -7,7 +7,7 @@ import { Sheet, StatusMark } from "@/components/ticket";
 import { buttonPrimary } from "@/components/ui";
 import { saveOnce } from "@/components/use-save";
 import type { Status } from "@/lib/extras/extras-shared";
-import type { SendAnswer } from "@/lib/forms";
+import { LOST_LINK, type SendAnswer } from "@/lib/forms";
 import { firstName, formatWhen } from "@/lib/format";
 
 export type CrewExtra = {
@@ -22,7 +22,7 @@ export type CrewExtra = {
   expired: boolean;
   opened: boolean;
 };
-type Ready = Extract<NonNullable<SendAnswer>, { sent: unknown }>["sent"];
+type Ready = Extract<NonNullable<SendAnswer>, { sent: unknown }>["sent"] & { again: boolean };
 
 /** A job as its crew sees it: log an extra, get the answer, see what's open. */
 export function CrewJob({
@@ -41,9 +41,9 @@ export function CrewJob({
   const [problem, setProblem] = useState<{ id: string; error: string } | null>(null);
   const [pending, start] = useTransition();
 
-  const show = (answer: SendAnswer) => {
+  const show = (answer: SendAnswer, resent = false) => {
     if (answer && "sent" in answer) {
-      setReady(answer.sent);
+      setReady({ ...answer.sent, again: resent });
       setWriting(false);
       window.scrollTo({ top: 0 });
     }
@@ -56,9 +56,9 @@ export function CrewJob({
       } catch {
         // Private browsing can refuse. The history then says "Crew".
       }
-      const answer = await saveOnce(() => resend(extra.id, name));
+      const answer = await saveOnce(() => resend(extra.id, name), extra.status === "waiting" ? LOST_LINK : undefined);
       setProblem(answer && "error" in answer ? { id: extra.id, error: answer.error } : null);
-      show(answer);
+      show(answer, extra.status === "waiting");
     });
 
   return (
@@ -75,7 +75,7 @@ export function CrewJob({
               action={log}
               button="Save and get the link"
               draftKey={`te-draft-${job.id}`}
-              onSaved={show}
+              onSaved={(answer) => show(answer)}
             />
           </Sheet>
         ) : (

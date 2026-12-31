@@ -28,7 +28,7 @@ export default async function JobsPage() {
     );
   }
   return (
-    <OfficeFrame viewer={viewer} title="Jobs" aside={add}>
+    <OfficeFrame viewer={viewer} title="Jobs" aside={add} wide>
       {summaries.some((s) => s.submitted || s.approved || s.paid) ? (
       <dl className="mb-6 flex flex-wrap gap-x-10 gap-y-3">
         {(["submitted", "approved", "paid"] as const).map((key) => (
@@ -46,7 +46,7 @@ export default async function JobsPage() {
             <li key={job.id}>
               <Link
                 href={`/app/jobs/${job.id}`}
-                className="grid gap-x-6 gap-y-1.5 px-2 py-3.5 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber sm:grid-cols-[1fr_auto] sm:items-center"
+                className="grid gap-x-6 gap-y-1.5 -mx-2 px-2 py-3.5 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber sm:grid-cols-[1fr_auto] sm:items-center"
               >
                 <span className="min-w-0">
                   <span className="flex flex-wrap items-center gap-2">

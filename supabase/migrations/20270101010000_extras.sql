@@ -25,6 +25,8 @@ create table extras (
   started boolean not null default false,
   created_at timestamptz not null default clock_timestamp(),
   void_reason text,
+  -- The office reworded it, so it no longer reads as the crew wrote it.
+  corrected_at timestamptz,
   unique (company_id, id),
   unique (job_id, number),
   foreign key (company_id, job_id) references jobs (company_id, id)
@@ -73,6 +75,24 @@ create table confirmations (
 );
 create unique index confirmations_one_live on confirmations (extra_id) where revoked_at is null;
 create index confirmations_company_extra on confirmations (company_id, extra_id);
+
+-- What was shown, and the answer to it, are written once.
+create function app.keep_answer() returns trigger
+  language plpgsql set search_path = ''
+  as $$
+  begin
+    if (new.id, new.company_id, new.extra_id, new.version, new.token_hash, new.shown, new.created_at)
+         is distinct from (old.id, old.company_id, old.extra_id, old.version, old.token_hash, old.shown, old.created_at)
+       or (old.answer is not null
+           and (new.answer, new.answered_at, new.answered_name, new.reason, new.ip, new.browser)
+             is distinct from (old.answer, old.answered_at, old.answered_name, old.reason, old.ip, old.browser)) then
+      raise exception 'a recorded answer cannot be changed';
+    end if;
+    return new;
+  end $$;
+revoke all on function app.keep_answer() from public;
+create trigger confirmations_keep_answer before update on confirmations
+  for each row execute function app.keep_answer();
 
 create table billing_entries (
   id uuid primary key default gen_random_uuid(),

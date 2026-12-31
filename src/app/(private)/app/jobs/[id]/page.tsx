@@ -25,13 +25,15 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const [extras, since] = await Promise.all([listExtras(getDb(), viewer, id), crewLinkSince(getDb(), viewer, id)]);
   const open = !viewer.suspended && !job.closed;
   return (
-    <OfficeFrame viewer={viewer} title={job.name} back={{ href: "/app", label: "Jobs" }} aside={job.closed ? <Badge>Closed</Badge> : null}>
+    <OfficeFrame viewer={viewer} title={job.name} back={{ href: "/app", label: "Jobs" }} aside={job.closed ? <Badge>Closed</Badge> : null} wide>
       <p className="-mt-4 mb-6 text-base text-fog">
         {TRADE_LABELS[job.trade]} for {job.gcName}
       </p>
-      {open ? <CrewLink make={newCrewLink.bind(null, job.id)} since={since ? formatWhen(since, job.timeZone) : null} /> : null}
+      <div className={open ? "grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]" : ""}>
+      {open ? <div className="lg:order-2"><CrewLink make={newCrewLink.bind(null, job.id)} since={since ? formatWhen(since, job.timeZone) : null} /></div> : null}
+      <div className="min-w-0">
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-2xl font-bold text-bright">Extras</h2>
         {open ? <Button href={`/app/jobs/${job.id}/log`} variant="ghost">Log an extra</Button> : null}
       </div>
@@ -41,7 +43,7 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
             <li key={extra.id}>
               <Link
                 href={`/app/extras/${extra.id}`}
-                className="grid grid-cols-[auto_1fr] gap-x-4 px-2 py-3.5 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber"
+                className="grid grid-cols-[auto_1fr] gap-x-4 -mx-2 px-2 py-3.5 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber"
               >
                 <span className="font-display text-lg font-semibold leading-snug tabular-nums text-fog">{extra.number}</span>
                 <span className="min-w-0">
@@ -67,6 +69,9 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
       ) : (
         <p className="mt-3 text-base text-bright">{job.closed ? "None were logged." : "None yet. Your foreman logs them from the crew link."}</p>
       )}
+
+      </div>
+      </div>
 
       {viewer.suspended ? null : (
         <div className="mt-10 flex flex-wrap items-center gap-2 border-t border-line pt-5">

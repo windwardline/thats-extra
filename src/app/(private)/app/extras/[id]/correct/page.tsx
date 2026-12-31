@@ -25,7 +25,7 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
               : `This needs a new answer from ${extra.askedBy}, and any link already sent stops. The old wording and its answer stay in the history.`}
           </p>
           <RecordForm
-            action={correctRequest.bind(null, extra.id)}
+            action={correctRequest.bind(null, extra.id, extra.version)}
             button="Save the correction"
             primary
             keep

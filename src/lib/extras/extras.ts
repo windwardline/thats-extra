@@ -33,8 +33,8 @@ export * from "@/lib/extras/extras-shared";
 
 const EXTRA = `select e.id, e.job_id as "jobId", e.number, e.version, e.status, e.request, e.asked_by as "askedBy",
          e.location, e.logged_by as "loggedBy", e.labor, e.material, e.started, e.created_at as "createdAt",
-         e.void_reason as "voidReason", c.created_at as "linkMadeAt", c.expires_at as "linkExpiresAt",
-         c.opened_at as "openedAt", c.answered_at as "answeredAt", c.answered_name as "answeredName", c.reason
+         e.void_reason as "voidReason", e.corrected_at as "correctedAt", c.created_at as "linkMadeAt", c.expires_at as "linkExpiresAt",
+         c.opened_at as "openedAt", c.answered_at as "answeredAt", c.answered_name as "answeredName", c.answer, c.reason
     from extras e
     left join lateral (
       select * from confirmations c
@@ -76,16 +76,19 @@ export async function insertExtra(
 ): Promise<Result<Extra>> {
   const parsed = extraSchema.safeParse(input);
   if (!parsed.success || !isId(id) || !isId(jobId)) return refuse("invalid");
-  // Locking the job makes two extras logged at once take different numbers.
+  // Locking the job makes two extras logged at once take different numbers. "No
+  // key" lets a change to another extra record its history meanwhile, so the
+  // two cannot wait on each other.
   const [job] = await tx.query<{ closed: boolean }>(
-    "select closed_at is not null as closed from jobs where company_id = $1 and id = $2 for update",
+    "select closed_at is not null as closed from jobs where company_id = $1 and id = $2 for no key update",
     [author.companyId, jobId],
   );
   if (!job) return refuse("not_found");
   const same = await findExtra(tx, author.companyId, id);
   const e = parsed.data;
   if (same) {
-    const matches = same.jobId === jobId && same.request === e.request && same.askedBy === e.askedBy;
+    const keys = Object.keys(e) as (keyof typeof e)[];
+    const matches = same.jobId === jobId && keys.every((key) => same[key] === e[key]);
     return matches ? ok(same) : refuse("already_added");
   }
   if (job.closed) return refuse("closed");
@@ -133,6 +136,7 @@ export async function makeConfirmation(
     number: extra.number,
     loggedBy: extra.loggedBy,
     loggedAt: extra.createdAt.toISOString(),
+    correctedAt: extra.correctedAt?.toISOString() ?? null,
     started: extra.started,
     statement: STATEMENT,
   };

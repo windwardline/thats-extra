@@ -17,7 +17,7 @@ import {
 } from "@/lib/extras/extras";
 import { fingerprint, newToken } from "@/lib/extras/links";
 import { addEvent, type EventKind } from "@/lib/office/events";
-import { officeWrite, ok, refuse, type OfficeActor, type Result } from "@/lib/office/result";
+import { officeWrite, ok, refuse, type OfficeActor, type Refusal, type Result } from "@/lib/office/result";
 
 export type HistoryLine = {
   id: string;
@@ -84,13 +84,14 @@ function change(
   actor: OfficeActor,
   id: string,
   kind: EventKind,
-  fn: (tx: Tx, extra: Extra) => Promise<Record<string, unknown> | null>,
+  fn: (tx: Tx, extra: Extra) => Promise<Record<string, unknown> | Refusal | null>,
 ): Promise<Result<Extra>> {
   return officeWrite(db, actor, async (tx) => {
     const extra = await lockExtra(tx, actor.companyId, id);
     if (!extra) return refuse("not_found");
     if (extra.status === "void") return refuse("void");
     const detail = await fn(tx, extra);
+    if (typeof detail === "string") return refuse(detail);
     if (detail) await addEvent(tx, actor, { companyId: actor.companyId, jobId: extra.jobId, extraId: id, kind, detail });
     return ok((await findExtra(tx, actor.companyId, id))!);
   });
@@ -100,16 +101,25 @@ function change(
  * Corrects the request as a new version. It has to be confirmed again, and the
  * history keeps the old wording beside any answer to it.
  */
-export async function reviseExtra(db: Db, actor: OfficeActor, id: string, input: RequestInput): Promise<Result<Extra>> {
+export async function reviseExtra(
+  db: Db,
+  actor: OfficeActor,
+  id: string,
+  /** The version the office was looking at. */
+  seen: number,
+  input: RequestInput,
+): Promise<Result<Extra>> {
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) return refuse("invalid");
   const next = parsed.data;
   return change(db, actor, id, "extra_revised", async (tx, before) => {
     const { request, askedBy, location } = before;
     if (request === next.request && askedBy === next.askedBy && location === next.location) return null;
+    if (before.version !== seen) return "changed";
     await revokeLinks(tx, actor.companyId, id);
     await tx.query(
-      `update extras set request = $3, asked_by = $4, location = $5, version = version + 1, status = 'not_sent'
+      `update extras set request = $3, asked_by = $4, location = $5, version = version + 1, status = 'not_sent',
+              corrected_at = clock_timestamp()
         where company_id = $1 and id = $2`,
       [actor.companyId, id, next.request, next.askedBy, next.location],
     );

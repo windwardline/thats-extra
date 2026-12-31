@@ -1,7 +1,7 @@
 import type { Db, Tx } from "@/lib/db/types";
 import { asCompany } from "@/lib/db/scope";
 
-export type Refusal = "invalid" | "suspended" | "in_use" | "last_user" | "not_found" | "removed" | "already_added" | "closed" | "answered" | "void";
+export type Refusal = "invalid" | "suspended" | "in_use" | "last_user" | "not_found" | "removed" | "already_added" | "closed" | "answered" | "void" | "changed";
 export type Result<T> = { ok: true; value: T } | { ok: false; reason: Refusal };
 export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 export const refuse = (reason: Refusal): { ok: false; reason: Refusal } => ({ ok: false, reason });

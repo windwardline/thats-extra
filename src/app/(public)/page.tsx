@@ -93,7 +93,7 @@ export default function Home() {
                 <dl className="space-y-2.5">
                   <Written label="What did they ask you to do?">{SAMPLE_EXTRA.request}</Written>
                   <Written label="Who asked?">{SAMPLE_EXTRA.askedBy}</Written>
-                  <Written label="Hours, for the office only">{SAMPLE_EXTRA.labor}</Written>
+                  <Written label="Crew and hours, to price it">{SAMPLE_EXTRA.labor}</Written>
                 </dl>
               </Sheet>
             </div>
@@ -113,7 +113,7 @@ export default function Home() {
               </Sheet>
             </div>
             <div className="lg:mt-28">
-              <h3 className="font-display text-2xl font-bold text-bright">White stays in the office</h3>
+              <h3 className="font-display text-2xl font-bold text-bright">White is the office’s</h3>
               <p className="mb-5 mt-1 text-base leading-relaxed text-bright">
                 A change order ready to price, and a running count of what’s sent, approved and paid.
               </p>

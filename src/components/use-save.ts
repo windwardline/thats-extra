@@ -14,14 +14,14 @@ export function withId(last: string | null, data: FormData): string {
   return id;
 }
 
-/** Runs a Server Action, and answers when the connection drops. */
-export async function saveOnce<T>(save: () => Promise<T>): Promise<T | { error: string; field?: string }> {
+/** Runs a Server Action, and answers with `lost` when the connection drops. */
+export async function saveOnce<T>(save: () => Promise<T>, lost: string = NO_CONNECTION): Promise<T | { error: string; field?: string }> {
   try {
     return await save();
   } catch (err) {
     unstable_rethrow(err);
     console.error(err);
-    return { error: NO_CONNECTION };
+    return { error: lost };
   }
 }
 

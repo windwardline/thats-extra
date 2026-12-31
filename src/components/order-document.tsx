@@ -1,4 +1,4 @@
-import { AnswerStamp } from "@/components/ticket";
+import { AnswerStamp, VoidStamp } from "@/components/ticket";
 import type { Shown } from "@/lib/extras/extras-shared";
 import { formatMoney, formatWhen } from "@/lib/format";
 
@@ -24,6 +24,7 @@ export function OrderDocument({
   timeZone,
   order,
   record,
+  voided,
 }: {
   company: string;
   gc: string;
@@ -32,9 +33,11 @@ export function OrderDocument({
   date: string;
   timeZone: string;
   order: OrderText;
-  record: Pick<Shown, "request" | "askedBy" | "loggedBy" | "loggedAt"> & {
+  record: Pick<Shown, "request" | "askedBy" | "loggedBy" | "loggedAt" | "correctedAt"> & {
     answer: { answer: "confirmed" | "disputed"; name: string; at: string; reason: string | null } | null;
   };
+  /** Why the office took it back. */
+  voided?: string | null;
 }) {
   const parts = [
     ["Work", order.scope],
@@ -51,6 +54,11 @@ export function OrderDocument({
         </div>
         <p className="text-base">{date}</p>
       </header>
+      {voided ? (
+        <div className="mt-5">
+          <VoidStamp reason={voided} />
+        </div>
+      ) : null}
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-base">
         <dt className="text-fog">To</dt>
         <dd className="break-words">{gc}</dd>
@@ -73,7 +81,8 @@ export function OrderDocument({
       <section className="mt-6 break-inside-avoid">
         <h3 className="text-base font-semibold">Who asked for this work</h3>
         <p className="mt-1 max-w-prose break-words text-base leading-relaxed">
-          {record.loggedBy} wrote down this request from {record.askedBy} on {formatWhen(record.loggedAt, timeZone)}:
+          {record.loggedBy} wrote down this request from {record.askedBy} on {formatWhen(record.loggedAt, timeZone)}
+          {record.correctedAt ? `. The office corrected it on ${formatWhen(record.correctedAt, timeZone)}. It now reads` : null}:
         </p>
         <blockquote className="mt-2 whitespace-pre-line break-words border-l-2 border-line pl-4 text-base font-medium text-pen">{record.request}</blockquote>
         <div className="mt-5">
@@ -82,8 +91,10 @@ export function OrderDocument({
               <AnswerStamp answer={record.answer.answer} name={record.answer.name} when={formatWhen(record.answer.at, timeZone)} />
               {record.answer.reason ? <p className="mt-3 break-words text-base">Their reason: {record.answer.reason}</p> : null}
               <p className="mt-3 max-w-prose text-sm leading-relaxed text-fog">
-                Answered from a link sent to them, under the name they typed. It confirms who asked for the work. It does not
-                approve a price or change the contract.
+                Answered from a link sent to them, under the name they typed.{" "}
+                {record.answer.answer === "confirmed"
+                  ? "It confirms who asked for the work. It does not approve a price or change the contract."
+                  : "They did not confirm this request."}
               </p>
             </>
           ) : (

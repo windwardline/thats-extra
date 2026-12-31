@@ -51,17 +51,19 @@ export function Written({
   label,
   children,
   large,
+  struck,
   className = "",
 }: {
   label: string;
   children: ReactNode;
   large?: boolean;
+  struck?: boolean;
   className?: string;
 }) {
   return (
     <div className={`border-b border-line pb-1.5 ${className}`}>
       <dt className="text-xs text-fog">{label}</dt>
-      <dd className={`whitespace-pre-line break-words font-medium text-pen ${large ? "text-lg leading-snug" : "text-base leading-snug"}`}>
+      <dd className={`whitespace-pre-line break-words font-medium text-pen ${large ? "text-lg leading-snug" : "text-base leading-snug"} ${struck ? "line-through" : ""}`}>
         {children}
       </dd>
     </div>
@@ -82,10 +84,20 @@ export function AnswerStamp({
 }) {
   return (
     <p className={`stamp ${answer === "disputed" ? "stamp-no" : ""} ${lands ? "stamp-lands" : ""}`}>
-      <span className="block text-xl font-bold">{answer === "disputed" ? "Disputed" : "Asked for"}</span>
+      <span className="block text-xl font-bold">{answer === "disputed" ? "Disputed by" : "Confirmed by"}</span>
       <span className="block break-words text-base font-semibold">{name}</span>
       <span className="block text-sm font-semibold">{when}</span>
     </p>
+  );
+}
+
+/** Across a ticket the office took back. */
+export function VoidStamp({ reason }: { reason: string | null }) {
+  return (
+    <div>
+      <p className="stamp stamp-no text-2xl font-bold">Void</p>
+      {reason ? <p className="mt-3 break-words text-base">Why: {reason}</p> : null}
+    </div>
   );
 }
 

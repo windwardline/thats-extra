@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { AnswerStamp, Sheet, TicketHead, Written } from "@/components/ticket";
 import { buttonGhost, buttonPrimary, inputClass, labelClass } from "@/components/ui";
 import { saveOnce } from "@/components/use-save";
@@ -23,6 +23,7 @@ export function ConfirmTicket({
   onOpened,
   heading = "h1",
   demo = false,
+  next,
 }: {
   shown: Shown;
   receipt?: AnswerGiven;
@@ -31,6 +32,8 @@ export function ConfirmTicket({
   heading?: "h1" | "h2";
   /** On the demo page, where no answer is kept. */
   demo?: boolean;
+  /** What follows the answer. */
+  next?: ReactNode;
 }) {
   const [receipt, setReceipt] = useState(given);
   const [disputing, setDisputing] = useState(false);
@@ -38,6 +41,7 @@ export function ConfirmTicket({
   const [pending, start] = useTransition();
   const name = useRef<HTMLInputElement>(null);
   const reason = useRef<HTMLTextAreaElement>(null);
+  const [why, setWhy] = useState("");
   const answered = useRef<HTMLDivElement>(null);
   const opened = useRef(onOpened);
 
@@ -53,7 +57,7 @@ export function ConfirmTicket({
 
   function give(answer: "confirmed" | "disputed") {
     start(async () => {
-      const input = { answer, name: name.current?.value ?? "", reason: reason.current?.value ?? "" };
+      const input = { answer, name: name.current?.value ?? "", reason: answer === "disputed" ? why : "" };
       const result = await saveOnce(() => onAnswer(input));
       if ("receipt" in result) return setReceipt(result.receipt);
       setProblem(result);
@@ -74,6 +78,7 @@ export function ConfirmTicket({
           {shown.location ? <Written label="Where">{shown.location}</Written> : null}
           <Written label="Written down by">
             {shown.loggedBy}, {formatWhen(shown.loggedAt, shown.timeZone)}
+            {shown.correctedAt ? `. Corrected by the office, ${formatWhen(shown.correctedAt, shown.timeZone)}` : null}
           </Written>
           <Written label="Work started?">{shown.started ? "Yes" : "Not yet"}</Written>
         </div>
@@ -92,6 +97,7 @@ export function ConfirmTicket({
               ? "On a real job, this answer is kept with the time and where it came from."
               : `Your answer is recorded${receipt.answer === "disputed" ? `, and ${shown.company} will see it` : ""}. You can come back to this page to read it until the link expires.`}
           </p>
+          {next}
         </div>
       ) : (
         <form className="mt-5" noValidate onSubmit={(e) => e.preventDefault()}>
@@ -117,6 +123,8 @@ export function ConfirmTicket({
                 ref={reason}
                 id="answer-reason"
                 rows={3}
+                value={why}
+                onChange={(e) => setWhy(e.target.value)}
                 maxLength={LIMITS.reason}
                 aria-invalid={problem?.field === "reason" || undefined}
                 aria-describedby="answer-problem"
@@ -127,7 +135,7 @@ export function ConfirmTicket({
           <p id="answer-problem" role="alert" className="mt-2 text-sm font-medium text-bright empty:hidden">
             {pending ? null : problem?.error}
           </p>
-          <p className="mt-4 text-sm leading-relaxed text-bright">{shown.statement}</p>
+          {disputing ? null : <p className="mt-4 text-sm leading-relaxed text-bright">{shown.statement}</p>}
           <div className="mt-3 space-y-2.5">
             {disputing ? (
               <>

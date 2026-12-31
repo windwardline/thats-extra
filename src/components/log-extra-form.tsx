@@ -1,27 +1,13 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { clearDraft, keptId, store, stored } from "@/components/phone-store";
 import { buttonPrimary, inputClass, labelClass } from "@/components/ui";
 import { useSave } from "@/components/use-save";
 import { LIMITS, type ExtraInput } from "@/lib/extras/extras-shared";
 import type { SendAnswer } from "@/lib/forms";
 
 const NAME_KEY = "te-name";
-const stored = (key: string) => {
-  try {
-    return localStorage.getItem(key) ?? "";
-  } catch {
-    return "";
-  }
-};
-const store = (key: string, value: string | null) => {
-  try {
-    if (value) localStorage.setItem(key, value);
-    else localStorage.removeItem(key);
-  } catch {
-    // Private browsing can refuse. The form still works.
-  }
-};
 
 /**
  * What the foreman fills in, standing up. What is typed stays on the phone
@@ -43,8 +29,14 @@ export function LogExtraForm({
 }) {
   const form = useRef<HTMLFormElement>(null);
   const notes = useRef<HTMLDetailsElement>(null);
-  const { state, pending, onSubmit } = useSave<SendAnswer>(action, (answer) => {
-    if (draftKey) store(draftKey, null);
+  async function send(data: FormData) {
+    if (draftKey) data.set("id", keptId(draftKey, String(data.get("id"))));
+    const answer = await action(data);
+    if (draftKey && answer && "saved" in answer) clearDraft(draftKey);
+    return answer;
+  }
+  const { state, pending, onSubmit } = useSave<SendAnswer>(send, (answer) => {
+    if (draftKey) clearDraft(draftKey);
     onSaved(answer);
   });
   const failed = state && "error" in state ? state : null;
@@ -110,7 +102,7 @@ export function LogExtraForm({
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-semibold text-bright underline underline-offset-4">
           Add hours and material
         </summary>
-        <p className="mb-3 text-sm text-bright">For your office only. The GC never sees this.</p>
+        <p className="mb-3 text-sm text-bright">For your office, to price it. The page you send to confirm doesn’t show this.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {field("labor", "Crew and hours (optional)", <input {...wiring("labor")} maxLength={LIMITS.labor} autoComplete="off" defaultValue={start?.labor} />)}
           {field("material", "Material (optional)", <input {...wiring("material")} maxLength={LIMITS.material} autoComplete="off" defaultValue={start?.material} />)}

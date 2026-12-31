@@ -41,6 +41,7 @@ export function DemoPlay({
   const [amount, setAmount] = useState("1,850");
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  const run = useRef(0);
 
   useEffect(() => {
     if (!moved.current) return;
@@ -76,12 +77,16 @@ export function DemoPlay({
   async function open({ extra }: Logged) {
     setWording(null);
     go("office");
+    const mine = ++run.current;
     const written = await saveOnce(async () => ({ draft: await draft({ request: extra.request, location: extra.location }) }));
+    // The visitor may have started again while this was being written.
+    if (mine !== run.current) return;
     const found = "draft" in written ? written.draft : null;
     setWording(found ?? { ...draftFromTemplate(extra), source: "template" });
   }
 
   function restart(keep: boolean) {
+    run.current += 1;
     if (!keep) setLogged(null);
     setAnswer(null);
     setWording(null);
@@ -99,7 +104,7 @@ export function DemoPlay({
   return (
     <section className="scroll-mt-4">
       <ol className="print-hidden mb-8 flex gap-1 sm:gap-1.5" aria-label="Whose turn it is">
-        {COPIES.map(({ who, paper, stages }) => {
+        {COPIES.map(({ who, paper, stages }, i) => {
           const on = (stages as readonly string[]).includes(stage);
           return (
             <li
@@ -107,7 +112,7 @@ export function DemoPlay({
               aria-current={on ? "step" : undefined}
               className={`flex-auto rounded-t-[3px] border-b-4 px-2 py-2 text-center text-sm text-on-amber sm:flex-none sm:px-5 sm:text-base ${paper} ${on ? "border-amber-fill font-semibold" : "border-line opacity-70"}`}
             >
-              {who}
+              {i + 1}. {who}
             </li>
           );
         })}
@@ -156,18 +161,22 @@ export function DemoPlay({
       {stage === "gc" && logged ? (
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_30rem] lg:gap-14">
           <div>
-            {title(`Now you’re ${asker}.`)}
-            <p className={lead}>This is the whole page. Say yes, or say what’s wrong with it.</p>
-            {answer ? (
-              <button type="button" onClick={() => open(logged)} className={`${buttonPrimary} ${big} mt-6`}>
-                See what the office gets
-              </button>
-            ) : null}
+            {title(answer ? (answer.answer === "confirmed" ? `${asker} said yes.` : `${asker} said no.`) : `Now you’re ${asker}.`)}
+            <p className={lead}>
+              {answer
+                ? "Your office sees the answer the moment it’s given."
+                : "This is the whole page. Say yes, or say what’s wrong with it."}
+            </p>
           </div>
           <ConfirmTicket
             heading="h2"
             shown={toShown(logged.extra, logged.at, STATEMENT)}
             demo
+            next={
+              <button type="button" onClick={() => open(logged)} className={`${buttonPrimary} ${big} mt-5`}>
+                See what the office gets
+              </button>
+            }
             onAnswer={async ({ answer: given, name, reason }) => {
               if (!name.trim()) return { field: "name", error: "Write your name." };
               if (given === "disputed" && !reason.trim()) {

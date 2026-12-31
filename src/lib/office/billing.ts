@@ -57,12 +57,10 @@ export async function addBilling(
       [id, actor.companyId, extraId, kind, cents, dated, note],
     );
     if (!added.length) {
-      const [same] = await tx.query("select 1 from billing_entries where company_id = $1 and id = $2 and extra_id = $3", [
-        actor.companyId,
-        id,
-        extraId,
-      ]);
-      return same ? ok(null) : refuse("not_found");
+      const [same] = await tx.query<BillingEntry>(`${ENTRY} and extra_id = $2 and id = $3`, [actor.companyId, extraId, id]);
+      if (!same) return refuse("not_found");
+      const matches = same.kind === kind && same.cents === cents && same.dated === dated && same.note === note;
+      return matches ? ok(null) : refuse("already_added");
     }
     await addEvent(tx, actor, {
       companyId: actor.companyId,
@@ -110,6 +108,16 @@ export function totals(entries: BillingEntry[]): Money {
 export const billingStatus = (entries: BillingEntry[]): BillingKind | "not_billed" =>
   entries.findLast((e) => !e.struck)?.kind ?? "not_billed";
 
+/** What counts for each extra: the latest submitted and approved, and all of what was paid. */
+const MONEY = `with money as (
+         select extra_id as id,
+                (array_agg(kind order by dated desc, created_at desc))[1] as billing,
+                (array_agg(amount_cents order by dated desc, created_at desc) filter (where kind = 'submitted'))[1] as submitted,
+                (array_agg(amount_cents order by dated desc, created_at desc) filter (where kind = 'approved'))[1] as approved,
+                sum(amount_cents) filter (where kind = 'paid') as paid
+           from billing_entries where company_id = $1 and struck_at is null group by extra_id
+       )`;
+
 export type JobSummary = Money & {
   jobId: string;
   notSent: number;
@@ -122,14 +130,7 @@ export type JobSummary = Money & {
 export function summarizeJobs(db: Db, actor: OfficeActor): Promise<JobSummary[]> {
   return asCompany(db, actor.companyId, (tx) =>
     tx.query<JobSummary>(
-      `with money as (
-         select e.id,
-                (array_agg(b.amount_cents order by b.dated desc, b.created_at desc) filter (where b.kind = 'submitted'))[1] as submitted,
-                (array_agg(b.amount_cents order by b.dated desc, b.created_at desc) filter (where b.kind = 'approved'))[1] as approved,
-                sum(b.amount_cents) filter (where b.kind = 'paid') as paid
-           from extras e join billing_entries b on b.company_id = e.company_id and b.extra_id = e.id and b.struck_at is null
-          where e.company_id = $1 group by e.id
-       )
+      `${MONEY}
        select e.job_id as "jobId",
               (count(*) filter (where e.status = 'not_sent'))::int as "notSent",
               (count(*) filter (where e.status = 'waiting'))::int as waiting,
@@ -161,28 +162,29 @@ export type ExportRow = {
   answeredAt: Date | null;
   labor: string;
   material: string;
-  entryKind: BillingKind | null;
-  entryDated: string | null;
-  entryCents: number | null;
-  entryNote: string | null;
+  billing: BillingKind | null;
+  submitted: number | null;
+  approved: number | null;
+  paid: number | null;
 };
 
-/** Every extra, with one row for each billing entry that still counts. */
+/** Every extra on a row of its own, so a column of amounts adds up. */
 export function exportRows(db: Db, actor: OfficeActor): Promise<ExportRow[]> {
   return asCompany(db, actor.companyId, (tx) =>
     tx.query<ExportRow>(
-      `select j.name as job, g.name as gc, e.number, e.status, e.request, e.asked_by as "askedBy", e.location,
+      `${MONEY}
+       select j.name as job, g.name as gc, e.number, e.status, e.request, e.asked_by as "askedBy", e.location,
               e.logged_by as "loggedBy", e.created_at as "loggedAt", j.time_zone as "timeZone",
               c.answered_name as "answeredBy", c.answered_at as "answeredAt", e.labor, e.material,
-              b.kind as "entryKind", b.dated::text as "entryDated", b.amount_cents::float8 as "entryCents", b.note as "entryNote"
+              m.billing, m.submitted::float8 as submitted, m.approved::float8 as approved, m.paid::float8 as paid
          from extras e
          join jobs j on j.company_id = e.company_id and j.id = e.job_id
          join gcs g on g.company_id = j.company_id and g.id = j.gc_id
          left join confirmations c
            on c.company_id = e.company_id and c.extra_id = e.id and c.version = e.version and c.answer is not null
-         left join billing_entries b on b.company_id = e.company_id and b.extra_id = e.id and b.struck_at is null
+         left join money m on m.id = e.id
         where e.company_id = $1
-        order by j.name, j.id, e.number, b.dated, b.created_at`,
+        order by j.name, j.id, e.number`,
       [actor.companyId],
     ),
   );
