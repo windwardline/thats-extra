@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { buttonGhost, buttonPrimary } from "@/components/ui";
 import { saveOnce } from "@/components/use-save";
 import type { FormState } from "@/lib/forms";
@@ -24,12 +24,24 @@ export function ActionButton({
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const saved = useRef(false);
+
+  // A saved change can take this button off the page. Focus then goes to the
+  // page's heading, not back to the top of the document.
+  useEffect(() => {
+    return () => {
+      if (saved.current && document.activeElement === document.body) {
+        document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
+      }
+    };
+  }, []);
 
   function run() {
     start(async () => {
       const answer = await saveOnce(action);
       const failed = answer && "error" in answer ? answer.error : null;
       setError(failed);
+      saved.current = !failed;
       if (!failed) dialog.current?.close();
     });
   }

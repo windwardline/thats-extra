@@ -18,7 +18,7 @@ export default async function OwnerPage() {
       <PrivateHeader viewer={owner} />
       <Container className="flex-1 py-8">
         <main className="max-w-3xl">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-bright">Companies</h1>
+          <h1 tabIndex={-1} className="font-display text-2xl font-semibold tracking-tight text-bright">Companies</h1>
           <div className="mt-6">
             <FieldForm action={addCompany} name="name" label="Company name" button="Add company" maxLength={120} />
           </div>

@@ -27,7 +27,7 @@ export function OfficeFrame({
             </p>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="min-w-0 break-words font-display text-2xl font-semibold tracking-tight text-bright">{title}</h1>
+            <h1 tabIndex={-1} className="min-w-0 break-words font-display text-2xl font-semibold tracking-tight text-bright">{title}</h1>
             {aside}
           </div>
           <div className="mt-6">{children}</div>
