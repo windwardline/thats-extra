@@ -1,8 +1,8 @@
-/** Single source of truth for site navigation — used by header and footer. */
+/**
+ * Single source of truth for site navigation — used by header, footer and
+ * sitemap. The logo is the link home.
+ */
 export const NAV = [
-  { href: "/", label: "Product" },
   { href: "/demo", label: "Demo" },
   { href: "/workflow", label: "How It Works" },
-  { href: "/proposal", label: "Proposal" },
-  { href: "/contract", label: "Contract" },
 ] as const;

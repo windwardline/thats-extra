@@ -32,7 +32,7 @@ describe('backslash paths answer 404 (next.config rewrites)', () => {
   });
 
   it('leaves ordinary paths alone', async () => {
-    for (const path of ['/', '/demo', '/workflow', '/api/generate', '/contract']) {
+    for (const path of ['/', '/demo', '/workflow', '/api/generate']) {
       expect(await matches(path), path).toBe(false);
     }
   });

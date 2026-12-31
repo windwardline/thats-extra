@@ -97,7 +97,7 @@ body {
 }
 
 /* the lamp — Day rate / Night rate / Prevailing */
-.lamp { display: flex; align-items: center; gap: 1px; margin-left: 8px; }
+.lamp { display: flex; align-items: center; gap: 1px; margin-left: -6px; }
 .lamp-opt {
   font-family: var(--font-utility), monospace;
   font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
@@ -108,4 +108,3 @@ body {
 .lamp-opt:hover { color: var(--color-bright); }
 .lamp-opt:focus-visible { outline: 2px solid var(--color-amber); outline-offset: 2px; }
 .lamp-opt[aria-pressed='true'] { color: var(--color-amber); }
-@media (max-width: 640px) { .lamp-opt { padding: 6px 4px; letter-spacing: 0.06em; } }
