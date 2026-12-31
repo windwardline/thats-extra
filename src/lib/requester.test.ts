@@ -26,8 +26,21 @@ describe("nameRequester", () => {
 
   it("leaves a draft alone when it already names them, whatever spaces it uses", () => {
     for (const name of ["Tom Brandt", "Tom\u00a0Brandt", "Tom\u202fBrandt", "TOM BRANDT"]) {
-      const draft = `${OPENING} ${name} directed the work.`;
+      const draft = `${OPENING} ${name} directed the work on December 1, 2026.`;
       expect(nameRequester(draft, MIDTOWN_SCENARIO)).toBe(draft);
+    }
+  });
+
+  it("adds the line when the draft names them but drops the date", () => {
+    const draft = `${OPENING} Tom Brandt directed the work on December 12, 2026.`;
+    expect(nameRequester(draft, MIDTOWN_SCENARIO)).toBe(`${draft}\n\n${LINE}`);
+    expect(nameRequester(draft, { ...MIDTOWN_SCENARIO, requestedOn: "" })).toBe(draft);
+  });
+
+  it("recognizes the date however the draft writes it", () => {
+    for (const date of ["December 1st", "Dec. 1, 2026", "1 December 2026", "12/1/2026", "12/01/26", "2026-12-01"]) {
+      const draft = `${OPENING} Tom Brandt directed the work on ${date}.`;
+      expect(nameRequester(draft, MIDTOWN_SCENARIO), date).toBe(draft);
     }
   });
 });

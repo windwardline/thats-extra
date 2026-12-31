@@ -87,9 +87,9 @@ describe("change request package", () => {
       ...[report.companyName, report.projectName]
         .filter((n) => !pkg.customerFacingRequest.includes(n))
         .map((n) => `customer request omits ${n}`),
-      ...[pkg.customerFacingRequest, pkg.emailDraft]
-        .filter((t) => !t.includes(report.requestedBy.split(",")[0]))
-        .map(() => "the letter or email omits who asked"),
+      ...(["customerFacingRequest", "emailDraft"] as const)
+        .filter((key) => !pkg[key].includes(report.requestedBy.split(",")[0]))
+        .map((key) => `${key} omits who asked`),
       ...(text.match(/\$\s?\d+(?:,\d{3})*(?:\.\d+)?/g) ?? [])
         .filter((m) => !money?.test(m))
         .map((m) => `invented amount ${m}`),
