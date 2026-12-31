@@ -4,7 +4,7 @@ Operating contract for AI work in this repo; the global `~/AGENTS.md` still appl
 
 ## Stack — do not substitute without flagging
 
-Next.js ^16.3.8 + React 19.3.0, Tailwind v4, zod, the openai SDK pointed at Groq. Vitest. Security `overrides` in `package.json`; unfixable advisories accepted with an expiry in `osv-scanner.toml`.
+Next.js ^16.3.8 + React 19.3.0, Tailwind v4, zod, the openai SDK pointed at Groq. Vitest. Supabase is the database, reached with `pg`; PGlite stands in for it in local tests. Security `overrides` in `package.json`; unfixable advisories accepted with an expiry in `osv-scanner.toml`.
 
 ## Commands
 
@@ -12,7 +12,7 @@ Next.js ^16.3.8 + React 19.3.0, Tailwind v4, zod, the openai SDK pointed at Groq
 
 ## Gates — CI in order
 
-`ci.yml` runs `npm ci` → lint → typecheck → test → build as one `build` job on every push and pull request to main: Node 24 with the npm cache, a 15-minute timeout, read-only `contents`, and in-progress runs cancelled per ref. Push to main deploys production. `security.yml` runs Semgrep and Secret scan on PRs, pushes, and the weekly cron; Dependency scan on PRs, pushes, and both the weekly and daily crons; and Headers live after pushes and on both crons, never on PRs. The required `Secret scan` check also executes the pinned `verify-action-pins` step, so a mutable third-party `uses:` ref or a SHA/tag-comment mismatch blocks under `Secret scan`.
+`ci.yml` runs `npm ci` → lint → typecheck → test → build as one `build` job on every push and pull request to main: Node 24 with the npm cache, a Postgres 17 service for the database tests (`TEST_DATABASE_URL`), a 15-minute timeout, read-only `contents`, and in-progress runs cancelled per ref. Push to main deploys production. `security.yml` runs Semgrep and Secret scan on PRs, pushes, and the weekly cron; Dependency scan on PRs, pushes, and both the weekly and daily crons; and Headers live after pushes and on both crons, never on PRs. The required `Secret scan` check also executes the pinned `verify-action-pins` step, so a mutable third-party `uses:` ref or a SHA/tag-comment mismatch blocks under `Secret scan`.
 
 `production-health.yml` asks the live site daily whether it can reach its model. It never runs on a pull request and is not a required check.
 
@@ -29,6 +29,9 @@ Dependabot groups npm production dependencies as `production-dependencies`, npm 
 - `/api/generate` never 500s: 400 only on zod failure; Groq errors fall through to the deterministic sample generator (`source: "sample"`). The endpoint is public: it never sends email or calls an automation, because a visitor chooses the address in the report. `src/lib/live-limit.ts` bounds model calls per server instance; over the limit it answers from the sample with `limited: true`. Keep `src/lib/generator.ts` pure — no clock, no randomness, no network. Tests assert determinism, and that the output states nothing the report did not say.
 - Groq config lives in `src/lib/groq.ts`: `GROQ_API_KEY` gates the live path; defaults are `openai/gpt-oss-120b`, 15 s timeout, retries off.
 - The fallback hides a dead model, so three things watch the live path: `GET /api/health` looks the model up at Groq (503 with a reason when it cannot), `production-health.yml` asserts it daily, and `npm run eval` grades real output. Change the model or the prompt only with the evals green; a new failure seen in production becomes a case in `evals/`. The key allows 8,000 tokens a minute, so the evals take about a minute.
+- Company records are reached only through `asCompany`, `asOwner` or `asSignIn` in `src/lib/db/scope.ts`, and office changes only through `officeWrite`. The database enforces the scope with row-level security, so a query that forgets its company finds nothing. The browser never talks to the database, and `anon`, `authenticated` and `service_role` hold no rights on any table. Every new office function needs a case in `src/lib/office/isolation.test.ts`; it fails until there is one.
+- Migrations live in `supabase/migrations/`. Each names every new table in a REVOKE or GRANT for those three roles, one statement per table. `events` has no update or delete grant, so the app cannot rewrite history.
+- Database tests call `createTestDb` (`src/lib/db/testing.ts`): PGlite on a laptop, a throwaway Postgres 17 database in CI. PGlite has one connection, so tests of simultaneous changes run only where `TEST_DATABASE_URL` is set. Nothing uses the database in production yet.
 - Vitest collects only `src/**/*.test.ts` in a node environment — a `.tsx` component test is silently ignored. Extend `vitest.config.ts` before writing one.
 - Security headers are platform-applied from `vercel.json` — the house seven-header set, CSP on craft's Next.js shape. The demo form is JS-handled (`onSubmit` + fetch to `/api/generate` under `connect-src 'self'`), so `form-action 'none'` holds; `src/lib/security-headers.test.ts` enforces the set. After a deploy, verify live: `curl -sI https://thats-extra.windwardline.com`.
 - Zapier/Resend/DMARC runbook, disconnected from this app: `docs/zapier/zap-setup.md`.

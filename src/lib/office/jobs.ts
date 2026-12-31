@@ -1,0 +1,126 @@
+import { z } from "zod";
+import { asCompany, isId } from "@/lib/db/scope";
+import type { Db, Tx } from "@/lib/db/types";
+import { addEvent } from "@/lib/office/events";
+import { nameSchema } from "@/lib/office/names";
+import { officeWrite, ok, refuse, type OfficeActor, type Result } from "@/lib/office/result";
+
+export type Trade = "electrical" | "hvac";
+export type JobInput = { name: string; gcId: string; trade: Trade; timeZone: string };
+export type Job = JobInput & { id: string; gcName: string; closed: boolean };
+
+const jobSchema = z.object({
+  name: nameSchema,
+  gcId: z.uuid(),
+  trade: z.enum(["electrical", "hvac"]),
+  timeZone: z.string().max(64).refine(isTimeZone),
+});
+
+/** A named zone, not an offset: an offset is wrong for half the year. */
+function isTimeZone(value: string): boolean {
+  if (!/^[A-Za-z]/.test(value)) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const JOB = `select j.id, j.name, j.gc_id as "gcId", j.trade, j.time_zone as "timeZone",
+                    g.name as "gcName", j.closed_at is not null as closed
+               from jobs j join gcs g on g.company_id = j.company_id and g.id = j.gc_id
+              where j.company_id = $1`;
+
+const findJob = async (tx: Tx, actor: OfficeActor, id: string): Promise<Job | undefined> =>
+  (await tx.query<Job>(`${JOB} and j.id = $2`, [actor.companyId, id]))[0];
+
+const hasGc = async (tx: Tx, actor: OfficeActor, id: string): Promise<boolean> =>
+  (await tx.query("select 1 from gcs where company_id = $1 and id = $2", [actor.companyId, id])).length > 0;
+
+export function listJobs(db: Db, actor: OfficeActor): Promise<Job[]> {
+  return asCompany(db, actor.companyId, (tx) =>
+    tx.query<Job>(`${JOB} order by j.closed_at is not null, j.created_at desc, j.id`, [actor.companyId]),
+  );
+}
+
+export async function getJob(db: Db, actor: OfficeActor, id: string): Promise<Job | null> {
+  if (!isId(id)) return null;
+  return asCompany(db, actor.companyId, async (tx) => (await findJob(tx, actor, id)) ?? null);
+}
+
+/**
+ * The caller makes the id, so a double tap or a retry adds one job. A retry
+ * with other details is refused, not reported as saved.
+ */
+export function addJob(db: Db, actor: OfficeActor, id: string, input: JobInput): Promise<Result<Job>> {
+  return officeWrite(db, actor, async (tx) => {
+    const parsed = jobSchema.safeParse(input);
+    if (!parsed.success || !isId(id)) return refuse("invalid");
+    const { name, gcId, trade, timeZone } = parsed.data;
+    if (!(await hasGc(tx, actor, gcId))) return refuse("not_found");
+    const added = await tx.query(
+      `insert into jobs (id, company_id, gc_id, name, trade, time_zone) values ($1, $2, $3, $4, $5, $6)
+       on conflict (id) do nothing returning id`,
+      [id, actor.companyId, gcId, name, trade, timeZone],
+    );
+    // Another company's id also conflicts, and is not found here.
+    const job = await findJob(tx, actor, id);
+    if (!job) return refuse("not_found");
+    if (added.length) {
+      await addEvent(tx, actor, { companyId: actor.companyId, jobId: id, kind: "job_added", detail: { name } });
+    } else if (job.name !== name || job.gcId !== gcId || job.trade !== trade || job.timeZone !== timeZone) {
+      return refuse("already_added");
+    }
+    return ok(job);
+  });
+}
+
+export function updateJob(db: Db, actor: OfficeActor, id: string, input: JobInput): Promise<Result<Job>> {
+  return officeWrite(db, actor, async (tx) => {
+    const parsed = jobSchema.safeParse(input);
+    if (!parsed.success) return refuse("invalid");
+    const before = await lockJob(tx, actor, id);
+    if (!before || !(await hasGc(tx, actor, parsed.data.gcId))) return refuse("not_found");
+    await tx.query(
+      "update jobs set name = $3, gc_id = $4, trade = $5, time_zone = $6 where company_id = $1 and id = $2",
+      [actor.companyId, id, parsed.data.name, parsed.data.gcId, parsed.data.trade, parsed.data.timeZone],
+    );
+    const after = (await findJob(tx, actor, id))!;
+    const detail: Record<string, { from: string; to: string }> = {};
+    for (const field of ["name", "gcName", "trade", "timeZone"] as const) {
+      if (before[field] !== after[field]) detail[field] = { from: before[field], to: after[field] };
+    }
+    if (Object.keys(detail).length) {
+      await addEvent(tx, actor, { companyId: actor.companyId, jobId: id, kind: "job_changed", detail });
+    }
+    return ok(after);
+  });
+}
+
+export function setJobClosed(db: Db, actor: OfficeActor, id: string, closed: boolean): Promise<Result<Job>> {
+  return officeWrite(db, actor, async (tx) => {
+    const job = await lockJob(tx, actor, id);
+    if (!job) return refuse("not_found");
+    if (job.closed !== closed) {
+      await tx.query("update jobs set closed_at = case when $3 then now() end where company_id = $1 and id = $2", [
+        actor.companyId,
+        id,
+        closed,
+      ]);
+      await addEvent(tx, actor, {
+        companyId: actor.companyId,
+        jobId: id,
+        kind: closed ? "job_closed" : "job_reopened",
+      });
+    }
+    return ok({ ...job, closed });
+  });
+}
+
+/** Holds the job until the transaction ends, so its history stays in order. */
+async function lockJob(tx: Tx, actor: OfficeActor, id: string): Promise<Job | undefined> {
+  if (!isId(id)) return undefined;
+  await tx.query("select 1 from jobs where company_id = $1 and id = $2 for update", [actor.companyId, id]);
+  return findJob(tx, actor, id);
+}
