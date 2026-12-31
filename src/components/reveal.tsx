@@ -3,8 +3,18 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
+ * Reveals on first contact. A percentage threshold is unreachable for a block
+ * several screens tall, and would leave it invisible on a phone.
+ */
+export const REVEAL_OBSERVER: IntersectionObserverInit = {
+  threshold: 0,
+  rootMargin: "0px 0px -8% 0px",
+};
+
+/**
  * Adds `is-visible` when the element scrolls into view; globals.css owns the
- * transition and disables it under prefers-reduced-motion.
+ * transition, and hides nothing without scripting, in print, or when the visitor
+ * prefers reduced motion.
  */
 export function Reveal({
   children,
@@ -27,7 +37,7 @@ export function Reveal({
           }
         }
       },
-      { threshold: 0.15 },
+      REVEAL_OBSERVER,
     );
     observer.observe(el);
     return () => observer.disconnect();
