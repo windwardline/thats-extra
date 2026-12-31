@@ -33,9 +33,9 @@ export function SampleOutput({
   letterOnly?: boolean;
 }) {
   return (
-    <div className="print-reset rounded-lg border border-line bg-surface">
+    <div className="print-reset break-words rounded-lg border border-line bg-surface">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line p-6">
-        <div>
+        <div className="min-w-0">
           <p className="font-utility text-xs uppercase tracking-[0.2em] text-fog">
             Change Request Package
           </p>
@@ -55,8 +55,8 @@ export function SampleOutput({
       <dl className="divide-y divide-line">
         {(letterOnly ? [LETTER] : SECTIONS).map((section) => (
           <div key={section.key} className="p-6">
-            <div className="flex items-center justify-between gap-3">
-              <dt className="font-utility text-xs uppercase tracking-wider text-amber">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <dt className="min-w-0 font-utility text-xs uppercase tracking-wider text-amber">
                 {section.label}
               </dt>
               <CopyButton text={pkg[section.key]} label={section.label} />

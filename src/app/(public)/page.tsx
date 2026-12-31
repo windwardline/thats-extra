@@ -172,7 +172,7 @@ export default function Home() {
             />
           </Reveal>
           <Reveal className="mt-10 grid gap-8 lg:grid-cols-[2fr_3fr]">
-            <Card className="h-fit">
+            <Card className="h-fit min-w-0 break-words">
               <p className="font-utility text-xs uppercase tracking-[0.2em] text-fog">
                 Field Report — {MIDTOWN_SCENARIO.submittedBy}
               </p>
@@ -199,7 +199,7 @@ export default function Home() {
                 </div>
               </dl>
             </Card>
-            <div>
+            <div className="min-w-0">
               <SampleOutput pkg={pkg} source="sample" letterOnly />
               <p className="mt-4 text-right">
                 <a
