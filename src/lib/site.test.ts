@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { alt } from "@/app/opengraph-image";
+import { metadata as demo } from "@/app/demo/page";
+import { metadata as home } from "@/app/page";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { metadata as workflow } from "@/app/workflow/page";
 import { NAV } from "@/lib/nav";
 import { SITE_URL, pageMetadata } from "@/lib/site";
 
@@ -25,6 +28,13 @@ describe("site metadata", () => {
     const image = { url: "/opengraph-image", width: 1200, height: 630, alt };
     expect(m.openGraph).toMatchObject({ images: [image] });
     expect(m.twitter).toMatchObject({ images: [image] });
+  });
+
+  it("is used by every page, each with its own address", () => {
+    for (const [path, m] of Object.entries({ "/": home, "/demo": demo, "/workflow": workflow })) {
+      expect(m.alternates?.canonical, path).toBe(path);
+      expect(m.openGraph?.images, path).toHaveLength(1);
+    }
   });
 
   it("lists the home page and every menu page in the sitemap", () => {

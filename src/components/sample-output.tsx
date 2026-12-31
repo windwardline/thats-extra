@@ -33,11 +33,16 @@ export function SampleOutput({
             Change Request Package
           </p>
           <h3 className="mt-2 font-display text-lg font-semibold text-bright">{pkg.title}</h3>
+          {source === "sample" ? (
+            <p className="mt-2 text-xs text-fog">
+              This one was built from a fixed template, not by AI.
+            </p>
+          ) : null}
         </div>
         {source === "groq" ? (
           <Badge tone="amber">Live AI</Badge>
         ) : (
-          <Badge title="Built from a fixed template, not by AI.">Sample Mode</Badge>
+          <Badge>Sample Mode</Badge>
         )}
       </div>
       <dl className="divide-y divide-line">

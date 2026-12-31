@@ -12,9 +12,9 @@ export const REVEAL_OBSERVER: IntersectionObserverInit = {
 };
 
 /**
- * Adds `is-visible` when the element scrolls into view; globals.css owns the
- * transition, and hides nothing without scripting, in print, or when the visitor
- * prefers reduced motion.
+ * Fades a block in as it scrolls into view. Only a block still below the screen
+ * when the script starts is marked `is-waiting`; globals.css owns the motion.
+ * Without the script nothing is ever hidden.
  */
 export function Reveal({
   children,
@@ -27,12 +27,13 @@ export function Reveal({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || el.getBoundingClientRect().top < window.innerHeight) return;
+    el.classList.add("is-waiting");
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
+            entry.target.classList.remove("is-waiting");
             observer.unobserve(entry.target);
           }
         }

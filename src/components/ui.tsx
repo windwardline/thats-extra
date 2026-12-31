@@ -40,11 +40,9 @@ export function Button({
 export function Badge({
   tone = "neutral",
   children,
-  title,
 }: {
   tone?: "amber" | "neutral";
   children: ReactNode;
-  title?: string;
 }) {
   const styles =
     tone === "amber"
@@ -52,7 +50,6 @@ export function Badge({
       : "border-line bg-surface text-fog";
   return (
     <span
-      title={title}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-utility text-xs tracking-wide ${styles}`}
     >
       {children}

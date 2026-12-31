@@ -50,7 +50,7 @@ const SOLUTION_STEPS = [
   },
   {
     label: "You review it and send it",
-    detail: "Nothing goes to the GC until you say so.",
+    detail: "That's Extra sends nothing on its own.",
     accent: true,
   },
 ];
@@ -69,7 +69,7 @@ const BENEFITS = [
   {
     icon: FileCheck2,
     title: "Put it on paper",
-    copy: "A written request with dates and quantities is harder to wave off than a memory.",
+    copy: "A written request with labor and material spelled out is harder to wave off than a memory.",
   },
 ];
 

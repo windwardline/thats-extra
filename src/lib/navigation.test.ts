@@ -19,7 +19,8 @@ describe("navigation", () => {
     expect(footer()).toContain('aria-label="Theme"');
   });
 
-  it("never makes the menu scroll sideways", () => {
+  it("wraps the menu instead of scrolling it sideways", () => {
+    expect(header()).toMatch(/<nav[^>]*flex-wrap/);
     expect(header()).not.toContain("overflow-x-auto");
   });
 

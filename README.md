@@ -74,8 +74,8 @@ Unit tests cover the real logic: the shared zod schemas, the deterministic gener
 (schema-validity, determinism, fact-weaving, trade-awareness), the live limiter, and
 the `/api/generate` paths (invalid or oversized body, no key, success, failure → fallback, over
 the limit → fallback, and no outbound call to any automation). Page tests hold
-the navigation, the link previews, one main heading per page, and the rule that public pages claim
-only what the site does. Layout is checked in a browser.
+the navigation, the link previews, one main heading per page, and a list of
+claims public pages must not make. Layout is checked in a browser.
 
 The evals grade four live generations: the report's facts survive, no price or placeholder is
 invented, and instructions typed into a report are ignored. A daily workflow checks that
