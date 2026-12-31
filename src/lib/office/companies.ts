@@ -1,0 +1,66 @@
+import { asOwner, isId } from "@/lib/db/scope";
+import type { Db } from "@/lib/db/types";
+import { addEvent } from "@/lib/office/events";
+import { nameSchema } from "@/lib/office/names";
+import { ok, refuse, type OwnerActor, type Result } from "@/lib/office/result";
+
+export type Company = { id: string; name: string; suspended: boolean; officeUsers: string[] };
+
+/** The actor is here so that only a signed-in owner can be passed. */
+export function listCompanies(db: Db, actor: OwnerActor): Promise<Company[]> {
+  void actor;
+  return asOwner(db, (tx) =>
+    tx.query<Company>(
+      `select c.id, c.name, c.suspended_at is not null as suspended,
+              coalesce(array_agg(u.email order by u.email) filter (where u.id is not null), '{}') as "officeUsers"
+         from companies c
+         left join office_users u on u.company_id = c.id and u.removed_at is null
+        group by c.id
+        order by lower(c.name), c.id`,
+    ),
+  );
+}
+
+/** The caller makes the id, so a double tap or a retry creates one company. */
+export async function createCompany(
+  db: Db,
+  actor: OwnerActor,
+  input: { id: string; name: string },
+): Promise<Result<{ id: string }>> {
+  const name = nameSchema.safeParse(input.name);
+  if (!name.success || !isId(input.id)) return refuse("invalid");
+  return asOwner(db, async (tx) => {
+    const added = await tx.query(
+      "insert into companies (id, name) values ($1, $2) on conflict (id) do nothing returning id",
+      [input.id, name.data],
+    );
+    if (added.length) {
+      await addEvent(tx, actor, { companyId: input.id, kind: "company_added", detail: { name: name.data } });
+    }
+    return ok({ id: input.id });
+  });
+}
+
+export async function setSuspended(
+  db: Db,
+  actor: OwnerActor,
+  companyId: string,
+  suspended: boolean,
+): Promise<Result<null>> {
+  if (!isId(companyId)) return refuse("not_found");
+  return asOwner(db, async (tx) => {
+    const [company] = await tx.query<{ suspended: boolean }>(
+      "select suspended_at is not null as suspended from companies where id = $1 for update",
+      [companyId],
+    );
+    if (!company) return refuse("not_found");
+    if (company.suspended !== suspended) {
+      await tx.query("update companies set suspended_at = case when $2 then now() end where id = $1", [
+        companyId,
+        suspended,
+      ]);
+      await addEvent(tx, actor, { companyId, kind: suspended ? "company_suspended" : "company_restored" });
+    }
+    return ok(null);
+  });
+}
