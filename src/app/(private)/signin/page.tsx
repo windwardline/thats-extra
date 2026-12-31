@@ -7,7 +7,6 @@ import { logFailure } from "@/lib/auth/log";
 import { currentViewer } from "@/lib/auth/viewer";
 
 export const metadata: Metadata = { title: "Sign in — That's Extra" };
-export const dynamic = "force-dynamic";
 
 export default async function SignInPage() {
   const viewer = await currentViewer().catch((err) => {

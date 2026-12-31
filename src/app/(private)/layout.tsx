@@ -7,6 +7,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Never saved at build time: a build with sign-in switched off would save
+// every page as a redirect to /signin.
+export const dynamic = "force-dynamic";
+
 export default function PrivateLayout({ children }: { children: React.ReactNode }) {
   return (
     <>

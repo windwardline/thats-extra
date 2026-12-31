@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { metadata } from "@/app/(private)/layout";
+import * as layout from "@/app/(private)/layout";
 import ConfirmPage from "@/app/(private)/signin/confirm/page";
 import sitemap from "@/app/sitemap";
 import { NAV } from "@/lib/nav";
@@ -18,11 +18,18 @@ const paths = pages.map((f) => `/${f.replace(/\/?page\.tsx$/, "")}`);
 describe("private pages", () => {
   it("are kept out of search engines", () => {
     expect(pages.length).toBeGreaterThanOrEqual(2);
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(layout.metadata.robots).toEqual({ index: false, follow: false });
     // The layout covers every page unless a page sets its own.
     for (const file of pages) expect(readFileSync(join(root, file), "utf8"), file).not.toMatch(/robots|pageMetadata/);
     const listed = sitemap().map((entry) => new URL(entry.url).pathname);
     for (const path of paths) expect(listed).not.toContain(path);
+  });
+
+  // Built with sign-in switched off, a page would otherwise be saved as a
+  // redirect to /signin, and stay one after sign-in was switched on.
+  it("are worked out for each request, never saved at build time", () => {
+    expect((layout as { dynamic?: string }).dynamic).toBe("force-dynamic");
+    for (const file of pages) expect(readFileSync(join(root, file), "utf8"), file).not.toMatch(/export const dynamic/);
   });
 
   it("are not linked from the public menu", () => {
