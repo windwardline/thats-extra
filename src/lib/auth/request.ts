@@ -17,6 +17,7 @@ const PER_VISITOR = { bucket: "signin-visitor", max: 10, windowSeconds: QUARTER_
 // Counted per visitor, so a stranger cannot use up someone else's tries.
 const PER_ADDRESS = { bucket: "signin-address", max: 3, windowSeconds: QUARTER_HOUR };
 const PER_VISITOR_DAY = { bucket: "signin-visitor-sends", max: 10, windowSeconds: 24 * 60 * 60 };
+const PER_RECIPIENT_DAY = { bucket: "signin-address-sends", max: 15, windowSeconds: 24 * 60 * 60 };
 // The mail account allows 100 a day across every app that uses it.
 const PER_DAY = { bucket: "signin-sends", max: 30, windowSeconds: 24 * 60 * 60 };
 
@@ -46,6 +47,10 @@ async function sendIfKnown(deps: SignInDeps, email: string, ip: string): Promise
     if (!(await resolveViewer(deps.db, email, deps.ownerEmails))) return;
     if (!(await takeLimit(deps.db, PER_VISITOR_DAY, ip, deps.now))) {
       console.error("sign-in: one visitor reached the daily send limit");
+      return;
+    }
+    if (!(await takeLimit(deps.db, PER_RECIPIENT_DAY, email, deps.now))) {
+      console.error("sign-in: one address reached the daily send limit");
       return;
     }
     if (!(await takeLimit(deps.db, PER_DAY, "all", deps.now))) {

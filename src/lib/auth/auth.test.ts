@@ -130,13 +130,22 @@ describe("requestSignIn", () => {
     expect(await ask("person10@acme.com", "10.1.1.1")).toBe("limited");
   });
 
+  it("sends one person at most 15 a day, however many visitors ask", async () => {
+    const { sent, ask } = setup();
+    for (let i = 0; i < 17; i++) expect(await ask("sam@acme.com")).toBe("sent");
+    expect(sent).toHaveLength(15);
+    await ask(OWNER);
+    expect(sent.at(-1)).toBe(OWNER);
+    expect(logged).toHaveBeenCalledWith("sign-in: one address reached the daily send limit");
+  });
+
   it("sends at most 30 a day across the app, and logs the first refusal", async () => {
     const sent: string[] = [];
     for (let i = 0; i < 31; i++) {
       // Each request falls in its own 15 minutes, so only the daily cap applies.
       const now = new Date(Date.UTC(2027, 0, 5, 0, i * 15));
       const { deps } = setup({ now, sendLink: async (email) => void sent.push(email) });
-      const result = await requestSignIn(deps, { email: "sam@acme.com", ip: `10.0.0.${i}` });
+      const result = await requestSignIn(deps, { email: i % 2 ? "sam@acme.com" : OWNER, ip: `10.0.0.${i}` });
       expect(result.answer).toBe("sent");
       await result.afterResponse?.();
     }
