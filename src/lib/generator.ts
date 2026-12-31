@@ -1,3 +1,4 @@
+import { requestLine } from "@/lib/requester";
 import type { ChangeRequestPackage, FieldReport } from "@/lib/schema";
 
 /**
@@ -41,16 +42,6 @@ function firstName(submittedBy: string): string {
 /** "GC / Owner Request" reads mid-sentence as "GC / owner request". */
 function midSentence(changeType: string): string {
   return changeType.toLowerCase().replace(/\bgc\b/g, "GC");
-}
-
-function requestLine(report: FieldReport): string {
-  const on = report.requestedOn
-    ? `, on ${new Date(`${report.requestedOn}T00:00:00Z`).toLocaleDateString("en-US", {
-        dateStyle: "long",
-        timeZone: "UTC",
-      })}`
-    : "";
-  return `Requested by: ${report.requestedBy}${on}`;
 }
 
 export function generateSamplePackage(report: FieldReport): ChangeRequestPackage {
