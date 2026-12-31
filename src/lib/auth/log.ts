@@ -4,5 +4,5 @@
  */
 export function logFailure(what: string, err: unknown): void {
   const { code, name, status } = (err ?? {}) as { code?: unknown; name?: unknown; status?: unknown };
-  console.error(`${what}:`, code ?? status ?? name ?? "unknown");
+  console.error(`${what}: ${String(code ?? status ?? name ?? "unknown")}`);
 }
