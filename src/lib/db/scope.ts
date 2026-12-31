@@ -18,17 +18,25 @@ export const asOwner = <T>(db: Db, fn: (tx: Tx) => Promise<T>) => scoped(db, { s
 export const asSignIn = <T>(db: Db, email: string, fn: (tx: Tx) => Promise<T>) =>
   scoped(db, { scope: "signin", email }, fn);
 
+/** Reads the one link someone holds, before there is a company to name. */
+export const asLink = <T>(db: Db, linkHash: string, fn: (tx: Tx) => Promise<T>) =>
+  scoped(db, { scope: "link", linkHash }, fn);
+
 export const isId = (value: string) => z.uuid().safeParse(value).success;
 
-type Scope = { scope: "company" | "owner" | "signin"; companyId?: string; email?: string };
+type Scope = { scope: "company" | "owner" | "signin" | "link"; companyId?: string; email?: string; linkHash?: string };
 
-function scoped<T>(db: Db, { scope, companyId = "", email = "" }: Scope, fn: (tx: Tx) => Promise<T>): Promise<T> {
+function scoped<T>(
+  db: Db,
+  { scope, companyId = "", email = "", linkHash = "" }: Scope,
+  fn: (tx: Tx) => Promise<T>,
+): Promise<T> {
   return db.transaction(async (tx) => {
     // The last argument makes each setting end with the transaction.
     await tx.query(
       `select set_config('app.scope', $1, true), set_config('app.company_id', $2, true),
-              set_config('app.email', $3, true)`,
-      [scope, companyId, email],
+              set_config('app.email', $3, true), set_config('app.link_hash', $4, true)`,
+      [scope, companyId, email, linkHash],
     );
     return fn(tx);
   });

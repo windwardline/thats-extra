@@ -6,6 +6,12 @@ export type FormState =
   | { done: string; copy?: string }
   | null;
 
+/** What logging or sending an extra answers with: the link, once, or a problem. */
+export type SendAnswer =
+  | { error: string; field?: string }
+  | { sent: { id: string; link: string; message: string; askedBy: string } }
+  | null;
+
 export type Failure = Refusal | "unavailable";
 
 export const NOT_SAVED = "That didn't save. Try again in a few minutes.";
@@ -22,6 +28,9 @@ export function explain(reason: Failure, own: Partial<Record<Failure, string>> =
     not_found: "That's no longer here. Reload the page.",
     removed: "You no longer have access.",
     already_added: "An earlier try already saved this. Reload the page to see it.",
+    closed: "This job is closed. The office can reopen it.",
+    answered: "This was already answered. Reload the page to see the answer.",
+    void: "This extra was voided.",
     unavailable: NOT_SAVED,
   };
   return own[reason] ?? words[reason];

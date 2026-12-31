@@ -1,0 +1,187 @@
+import { asCompany, isId } from "@/lib/db/scope";
+import type { Db, Tx } from "@/lib/db/types";
+import {
+  extrasOfJob,
+  findExtra,
+  insertExtra,
+  lockExtra,
+  makeConfirmation,
+  notesSchema,
+  reasonSchema,
+  requestSchema,
+  revokeLinks,
+  type Extra,
+  type ExtraInput,
+  type NotesInput,
+  type RequestInput,
+} from "@/lib/extras/extras";
+import { fingerprint, newToken } from "@/lib/extras/links";
+import { addEvent, type EventKind } from "@/lib/office/events";
+import { officeWrite, ok, refuse, type OfficeActor, type Result } from "@/lib/office/result";
+
+export type HistoryLine = {
+  id: string;
+  kind: EventKind;
+  who: string;
+  whoKind: "owner" | "office" | "crew" | "gc";
+  at: Date;
+  detail: Record<string, unknown>;
+};
+/** What was kept with an answer. */
+export type AnswerRecord = {
+  version: number;
+  answer: "confirmed" | "disputed";
+  name: string;
+  at: Date;
+  reason: string | null;
+  ip: string;
+  browser: string;
+};
+
+export async function listExtras(db: Db, actor: OfficeActor, jobId: string): Promise<Extra[]> {
+  if (!isId(jobId)) return [];
+  return asCompany(db, actor.companyId, (tx) => extrasOfJob(tx, actor.companyId, jobId));
+}
+
+export function getExtra(
+  db: Db,
+  actor: OfficeActor,
+  id: string,
+): Promise<{ extra: Extra; history: HistoryLine[]; answers: AnswerRecord[] } | null> {
+  return asCompany(db, actor.companyId, async (tx) => {
+    const extra = await findExtra(tx, actor.companyId, id);
+    if (!extra) return null;
+    const history = await tx.query<HistoryLine>(
+      `select id::text, kind, actor_label as who, actor_kind as "whoKind", at, detail
+         from events where company_id = $1 and extra_id = $2 order by events.id`,
+      [actor.companyId, id],
+    );
+    const answers = await tx.query<AnswerRecord>(
+      `select version, answer, answered_name as name, answered_at as at, reason, ip, browser
+         from confirmations where company_id = $1 and extra_id = $2 and answer is not null order by answered_at desc`,
+      [actor.companyId, id],
+    );
+    return { extra, history, answers };
+  });
+}
+
+export function logExtra(db: Db, actor: OfficeActor, jobId: string, id: string, input: ExtraInput): Promise<Result<Extra>> {
+  return officeWrite(db, actor, (tx) => insertExtra(tx, actor, jobId, id, input));
+}
+
+export function sendExtra(
+  db: Db,
+  actor: OfficeActor,
+  id: string,
+  now: Date,
+): Promise<Result<{ token: string; extra: Extra }>> {
+  return officeWrite(db, actor, (tx) => makeConfirmation(tx, actor, id, now));
+}
+
+/** Changes one extra that is not void, holding it until the change is saved. */
+function change(
+  db: Db,
+  actor: OfficeActor,
+  id: string,
+  kind: EventKind,
+  fn: (tx: Tx, extra: Extra) => Promise<Record<string, unknown> | null>,
+): Promise<Result<Extra>> {
+  return officeWrite(db, actor, async (tx) => {
+    const extra = await lockExtra(tx, actor.companyId, id);
+    if (!extra) return refuse("not_found");
+    if (extra.status === "void") return refuse("void");
+    const detail = await fn(tx, extra);
+    if (detail) await addEvent(tx, actor, { companyId: actor.companyId, jobId: extra.jobId, extraId: id, kind, detail });
+    return ok((await findExtra(tx, actor.companyId, id))!);
+  });
+}
+
+/**
+ * Corrects the request as a new version. It has to be confirmed again, and the
+ * history keeps the old wording beside any answer to it.
+ */
+export async function reviseExtra(db: Db, actor: OfficeActor, id: string, input: RequestInput): Promise<Result<Extra>> {
+  const parsed = requestSchema.safeParse(input);
+  if (!parsed.success) return refuse("invalid");
+  const next = parsed.data;
+  return change(db, actor, id, "extra_revised", async (tx, before) => {
+    const { request, askedBy, location } = before;
+    if (request === next.request && askedBy === next.askedBy && location === next.location) return null;
+    await revokeLinks(tx, actor.companyId, id);
+    await tx.query(
+      `update extras set request = $3, asked_by = $4, location = $5, version = version + 1, status = 'not_sent'
+        where company_id = $1 and id = $2`,
+      [actor.companyId, id, next.request, next.askedBy, next.location],
+    );
+    return { version: before.version + 1, from: { request, askedBy, location } };
+  });
+}
+
+/** Job notes are the company's own, so changing them needs no new answer. */
+export async function saveNotes(db: Db, actor: OfficeActor, id: string, input: NotesInput): Promise<Result<Extra>> {
+  const parsed = notesSchema.safeParse(input);
+  if (!parsed.success) return refuse("invalid");
+  const { labor, material, started } = parsed.data;
+  return change(db, actor, id, "notes_changed", async (tx, before) => {
+    if (before.labor === labor && before.material === material && before.started === started) return null;
+    await tx.query("update extras set labor = $3, material = $4, started = $5 where company_id = $1 and id = $2", [
+      actor.companyId,
+      id,
+      labor,
+      material,
+      started,
+    ]);
+    return { from: { labor: before.labor, material: before.material, started: before.started } };
+  });
+}
+
+export async function voidExtra(db: Db, actor: OfficeActor, id: string, why: string): Promise<Result<Extra>> {
+  const reason = reasonSchema.safeParse(why);
+  if (!reason.success) return refuse("invalid");
+  return change(db, actor, id, "extra_voided", async (tx) => {
+    await revokeLinks(tx, actor.companyId, id);
+    await tx.query("update extras set status = 'void', void_reason = $3 where company_id = $1 and id = $2", [
+      actor.companyId,
+      id,
+      reason.data,
+    ]);
+    return { reason: reason.data };
+  });
+}
+
+/** When the job's crew link was made, or null when it has none. */
+export async function crewLinkSince(db: Db, actor: OfficeActor, jobId: string): Promise<Date | null> {
+  if (!isId(jobId)) return null;
+  const [link] = await asCompany(db, actor.companyId, (tx) =>
+    tx.query<{ at: Date }>(
+      "select created_at as at from crew_links where company_id = $1 and job_id = $2 and revoked_at is null",
+      [actor.companyId, jobId],
+    ),
+  );
+  return link?.at ?? null;
+}
+
+/** Makes the job's crew link and stops the one before it. */
+export function makeCrewLink(db: Db, actor: OfficeActor, jobId: string): Promise<Result<{ token: string }>> {
+  return officeWrite(db, actor, async (tx) => {
+    if (!isId(jobId)) return refuse("not_found");
+    const [job] = await tx.query<{ closed: boolean }>(
+      "select closed_at is not null as closed from jobs where company_id = $1 and id = $2 for update",
+      [actor.companyId, jobId],
+    );
+    if (!job) return refuse("not_found");
+    if (job.closed) return refuse("closed");
+    await tx.query(
+      "update crew_links set revoked_at = clock_timestamp() where company_id = $1 and job_id = $2 and revoked_at is null",
+      [actor.companyId, jobId],
+    );
+    const token = newToken();
+    await tx.query("insert into crew_links (company_id, job_id, token_hash) values ($1, $2, $3)", [
+      actor.companyId,
+      jobId,
+      fingerprint(token),
+    ]);
+    await addEvent(tx, actor, { companyId: actor.companyId, jobId, kind: "crew_link_made" });
+    return ok({ token });
+  });
+}
