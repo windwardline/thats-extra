@@ -15,7 +15,7 @@ function machine(options: { answer?: string; name?: string; keychain?: Record<st
   const order: string[] = [];
   const keychain = new Map(Object.entries(options.keychain ?? {}));
   const vercel = new Map<string, string>();
-  const auth: Record<string, unknown> = { disable_signup: false, mailer_otp_exp: 3600 };
+  let auth: Record<string, unknown> = { disable_signup: false, mailer_otp_exp: 3600 };
   let dataApi = "public";
   const connected: string[] = [];
   const answers: Record<string, () => unknown> = {
@@ -43,7 +43,7 @@ function machine(options: { answer?: string; name?: string; keychain?: Record<st
       calls.push({ method, url: input, body, auth: new Headers(init.headers).get("authorization") ?? "" });
       order.push(`${method} ${url.pathname}`);
       if (method === "PATCH" && url.pathname.endsWith("/postgrest")) dataApi = body.db_schema;
-      if (method === "PATCH" && url.pathname.endsWith("/config/auth")) Object.assign(auth, body);
+      if (method === "PATCH" && url.pathname.endsWith("/config/auth")) auth = { ...auth, ...body };
       return Response.json(answers[`${method} ${url.pathname}`]?.() ?? []);
     },
     keychain: {
@@ -62,7 +62,7 @@ function machine(options: { answer?: string; name?: string; keychain?: Record<st
     ask: async (question: string) => (question.includes("address") ? "Owner@Example.com" : (options.answer ?? "y")),
     log: (line: string) => void printed.push(line),
   };
-  return { deps, calls, printed, order, keychain, vercel, connected, auth, dataApi: () => dataApi };
+  return { deps, calls, printed, order, keychain, vercel, connected, auth: () => auth, dataApi: () => dataApi };
 }
 
 describe("scramVerifier", () => {
@@ -181,7 +181,7 @@ describe("set-auth-config", () => {
     const m = machine({ keychain: { "resend-thats-extra-smtp": "re_old" } });
     await setAuthConfig(REF, m.deps);
     expect(m.calls.some((c) => c.url.includes("resend.com"))).toBe(false);
-    expect(m.auth.smtp_pass).toBe("re_old");
+    expect(m.auth().smtp_pass).toBe("re_old");
   });
 
   it("emails a link the confirm page can read, in colours that survive dark mode", () => {
