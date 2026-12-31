@@ -12,21 +12,40 @@ export const CHANGE_TYPES = [
 
 export const URGENCIES = ["Low", "Medium", "High", "Critical"] as const;
 
+/** Longest accepted value for each free-text field. The form reads these too. */
+export const FIELD_LIMITS = {
+  companyName: 120,
+  projectName: 160,
+  submittedBy: 120,
+  description: 2_000,
+  laborImpact: 1_000,
+  materialImpact: 1_000,
+  scheduleImpact: 1_000,
+  requestedNextStep: 500,
+  pmEmail: 254,
+} as const;
+
+const text = (field: keyof typeof FIELD_LIMITS, required: string, min = 1) =>
+  z
+    .string()
+    .min(min, required)
+    .max(FIELD_LIMITS[field], `Keep this to ${FIELD_LIMITS[field].toLocaleString("en-US")} characters`);
+
 export const fieldReportSchema = z.object({
-  companyName: z.string().min(1, "Company name is required"),
-  projectName: z.string().min(1, "Project name is required"),
-  submittedBy: z.string().min(1, "Submitted by is required"),
+  companyName: text("companyName", "Company name is required"),
+  projectName: text("projectName", "Project name is required"),
+  submittedBy: text("submittedBy", "Submitted by is required"),
   trade: z.enum(TRADES),
   changeType: z.enum(CHANGE_TYPES),
-  description: z
-    .string()
-    .min(10, "Describe the changed condition in at least 10 characters"),
-  laborImpact: z.string().min(1, "Labor impact is required"),
-  materialImpact: z.string().min(1, "Material impact is required"),
-  scheduleImpact: z.string().min(1, "Schedule impact is required"),
+  description: text("description", "Describe the changed condition in at least 10 characters", 10),
+  laborImpact: text("laborImpact", "Labor impact is required"),
+  materialImpact: text("materialImpact", "Material impact is required"),
+  scheduleImpact: text("scheduleImpact", "Schedule impact is required"),
   urgency: z.enum(URGENCIES),
-  requestedNextStep: z.string().min(1, "Requested next step is required"),
-  pmEmail: z.email("Enter a valid email for the project manager"),
+  requestedNextStep: text("requestedNextStep", "Requested next step is required"),
+  pmEmail: z
+    .email("Enter a valid email for the project manager")
+    .max(FIELD_LIMITS.pmEmail, "Enter a valid email for the project manager"),
 });
 
 export type FieldReport = z.infer<typeof fieldReportSchema>;
@@ -46,10 +65,9 @@ export const changeRequestPackageSchema = z.object({
 
 export type ChangeRequestPackage = z.infer<typeof changeRequestPackageSchema>;
 
-export type ZapierStatus = "sent" | "skipped" | "failed";
-
 export type GenerateResponse = {
   source: "groq" | "sample";
   pkg: ChangeRequestPackage;
-  zapier: ZapierStatus;
+  /** The visitor was over the live limit, so the sample answered. */
+  limited: boolean;
 };

@@ -6,7 +6,7 @@ import { Reveal } from "@/components/reveal";
 export const metadata: Metadata = {
   title: "How It Works — That's Extra",
   description:
-    "The Zapier automation, end to end: one Zap, six steps, from field report to stored change request.",
+    "The Zapier automation, end to end: one Zap, seven steps, from field report to stored change request.",
 };
 
 type ZapStep = {
@@ -32,27 +32,35 @@ const ZAP_STEPS: ZapStep[] = [
   {
     app: "Zapier Formatter",
     title: "Formatter — Clean the inputs",
-    what: "Trims stray whitespace, normalizes the trade and urgency labels, and splits the submitter's name from their role.",
-    why: "Field data arrives the way field data arrives. Thirty seconds of formatting here saves the AI step from guessing and keeps the document professional.",
+    what: "Trims stray whitespace from the description of the changed condition.",
+    why: "Field data arrives the way field data arrives. A tidy description keeps the record readable.",
     consumes: "The raw submission record.",
-    produces: "Clean, consistently-labeled fields.",
+    produces: "A clean description.",
   },
   {
     app: "OpenAI-compatible AI (Groq)",
     title: "AI — Draft the change request",
-    what: "A structured prompt hands the cleaned report to an OpenAI-compatible model (gpt-oss-120b on Groq, JSON output) and asks for the full ten-section change request package: title, summary, conditions, impacts, next step, customer-facing request, and PM email draft.",
+    what: "A structured prompt hands the report to an OpenAI-compatible model (gpt-oss-120b on Groq, JSON output) and asks for the full ten-section change request package: title, summary, conditions, impacts, next step, customer-facing request, and PM email draft.",
     why: "This is the ninety seconds that used to be a PM's Thursday night. Field shorthand goes in; a document you'd proudly send comes out.",
-    consumes: "Clean field report fields.",
+    consumes: "The field report, as submitted.",
     produces: "The ten-section change request package as structured JSON.",
     credential: "GROQ_API_KEY",
   },
   {
+    app: "Zapier Formatter",
+    title: "Formatter — Split the package",
+    what: "Parses the AI step's JSON into ten separate fields.",
+    why: "The document and email steps each need a different part of the package.",
+    consumes: "The package as structured JSON.",
+    produces: "Ten fields the later steps can use.",
+  },
+  {
     app: "Google Docs",
     title: "Create Google Doc / PDF",
-    what: "Renders the package into a branded change request document in Drive, with a PDF export alongside the editable doc.",
+    what: "Writes the title and customer-facing request into a document in Drive, with a PDF export alongside the editable doc.",
     why: "GCs sign PDFs, not text messages. The document keeps every change request looking like it came from the same professional company — because it did.",
-    consumes: "The change request package.",
-    produces: "A branded Google Doc and PDF.",
+    consumes: "The title and customer-facing request.",
+    produces: "A Google Doc and PDF.",
     credential: "Google OAuth connection",
   },
   {
@@ -67,16 +75,16 @@ const ZAP_STEPS: ZapStep[] = [
   {
     app: "Google Sheets",
     title: "Store the record",
-    what: "Appends the full report and generated package to a running log — one row per extra, with project, trade, impacts, and status.",
+    what: "Appends the report to a running log — one row per extra, with project, trade, impacts, and a link to the document.",
     why: "One extra is an annoyance. Ninety extras across twenty jobs is a negotiation position. The log is where recovered revenue becomes visible.",
-    consumes: "The complete report + package.",
+    consumes: "The field report and the document link.",
     produces: "A permanent, reportable record.",
     credential: "Storage connection + table",
   },
 ];
 
 const DAY_ONE = [
-  "A Zapier account (the whole Zap is six steps — Starter plan covers it)",
+  "A Zapier account on a plan that includes multi-step Zaps and webhooks",
   "The field report form (Zapier Forms, Typeform, or this app's own /demo form)",
   "An OpenAI-compatible API key for the drafting step (Groq's free tier works)",
   "A Google account for the document and the running log",
@@ -91,7 +99,7 @@ export default function WorkflowPage() {
           <SectionHeading
             eyebrow="How It Works"
             title="The Automation, End to End."
-            lede="One Zap, six steps, zero heroics. Here's every step, what it consumes, what it produces, and where the credentials go."
+            lede="One Zap, seven steps, zero heroics. Here's every step, what it consumes, what it produces, and where the credentials go."
           />
         </Container>
       </section>
@@ -177,11 +185,9 @@ export default function WorkflowPage() {
             </ul>
             <p className="mt-10 max-w-2xl rounded-lg border border-line bg-surface p-5 text-sm leading-relaxed text-fog">
               <span className="font-semibold text-bright">Note for the demo:</span> the{" "}
-              <code className="font-utility text-amber">/demo</code> form on this site is wired
-              to a live version of this exact Zap — submitting it really does create the doc,
-              email the PM, and append the log row. The app&apos;s own{" "}
-              <code className="font-utility text-amber">/api/generate</code> route still mirrors
-              step 3, so the on-screen result renders even if the automation is offline.
+              <code className="font-utility text-amber">/demo</code> form on this site runs the
+              drafting step only. It creates no document, sends no email, and logs nothing. Those
+              steps run in the client&apos;s own accounts once the workflow is set up.
             </p>
           </Reveal>
         </Container>

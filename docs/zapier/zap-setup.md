@@ -1,15 +1,22 @@
 # That's Extra — Live Zap Setup Runbook (as built, 2026-07-03)
 
-Documents the live Zap **"That's Extra — Change Request Automation"** exactly as it
-runs in production. Rebuild it top to bottom in zapier.com's editor from this file.
+> **Disconnected from the app on 2026-12-30.** `/api/generate` is public and the report carries
+> the recipient's address, so forwarding it let any visitor send mail from
+> `changerequests@windwardline.com`. The app no longer reads `ZAPIER_WEBHOOK_URL`. Before anything
+> triggers this Zap again, put sign-in in front of it, take the recipient from a list the company
+> controls rather than from the report, and copy the current prompt rules from `src/lib/groq.ts`
+> into step 3. The rest of this file records the Zap as built.
+
+Documents the Zap **"That's Extra — Change Request Automation"** exactly as it
+was built. Rebuild it top to bottom in zapier.com's editor from this file.
 Anything in `{{double braces}}` means "map this field from a previous step in the
 Zapier UI".
 
-**Live wiring:** the app's `/api/generate` forwards every successful generation to the
+**Former wiring:** the app's `/api/generate` forwarded every successful generation to the
 catch hook (`ZAPIER_WEBHOOK_URL` env var on Vercel, scope `windwardline`). The payload
-is the twelve validated field-report fields plus `reportJson` — a pre-escaped
+was the twelve validated field-report fields plus `reportJson` — a pre-escaped
 serialization of the report that can be embedded verbatim inside a JSON string
-(see `src/lib/zapier.ts`).
+(`src/lib/zapier.ts`, removed; see git history).
 
 ## Prerequisites
 
@@ -42,7 +49,7 @@ serialization of the report that can be embedded verbatim inside a JSON string
 1. App: **Webhooks by Zapier** → Event: **Custom Request**.
 2. Method: **POST**. URL: `https://api.groq.com/openai/v1/chat/completions`.
 3. **Data** (raw JSON body — the `{{Report Json}}` chip comes from step 1; the
-   system prompt mirrors `src/lib/openai.ts` with JSON enforcement in-prompt):
+   system prompt was copied from what is now `src/lib/groq.ts` with JSON enforcement in-prompt):
 
    ```
    {"model": "openai/gpt-oss-120b", "response_format": {"type": "json_object"}, "messages": [{"role": "system", "content": "You are a professional construction change-request writer working on behalf of a specialty-trade subcontractor. Given a field report, draft a complete, professional change request package a real subcontractor would send to a general contractor.\n\nReturn a JSON object with exactly these string keys: title, executiveSummary, existingCondition, requestedChange, laborImpact, materialImpact, scheduleImpact, recommendedNextStep, customerFacingRequest, emailDraft.\n\nRules:\n- Formal, confident, factual tone. No hedging, no apologies.\n- Weave the report's actual company, project, impacts, urgency, and requested next step into every relevant section.\n- customerFacingRequest is a formal multi-paragraph change request suitable to forward to the GC.\n- emailDraft is a ready-to-send email to the project manager, signed by the submitter. It must contain only the email body with no To:, Subject:, or other header lines, and it must start directly with the greeting.\n- Do not invent dollar amounts unless they appear in the report."}, {"role": "user", "content": "{{Report Json}}"}]}
@@ -115,14 +122,14 @@ v2 published **2026-07-04** ("emailDraft body only, no Subject/To header lines")
 tightened the step 3 emailDraft rule so the email body no longer opens with a
 duplicated Subject line; verified with a production run the same day.
 
-## Production wiring
+## Production wiring (no longer used)
 
 ```bash
 printf '<hook-url>' | vercel env add ZAPIER_WEBHOOK_URL production --scope windwardline
 vercel --prod --scope windwardline
 ```
 
-## Demo-morning smoke test
+## Demo-morning smoke test (no longer applies)
 
 1. Zapier trial still active? (Sidebar: "Zapier Pro trial ends Jul 8".)
 2. Zap shows **On** at zapier.com/app/zaps?

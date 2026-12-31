@@ -29,33 +29,14 @@ describe("handleGenerate", () => {
     vi.stubEnv("GROQ_API_KEY", "gsk-test");
     const r = await handleGenerate(MIDTOWN_SCENARIO, { generate: vi.fn().mockRejectedValue(new Error("boom")) });
     expect(r.status).toBe(200);
-    expect(r.json).toMatchObject({ source: "sample" });
+    expect(r.json).toMatchObject({ source: "sample", limited: false });
   });
 
-  it("reports the zapier dispatch status on success responses", async () => {
-    vi.stubEnv("GROQ_API_KEY", "");
-    const forward = vi.fn().mockResolvedValue("sent");
-    const r = await handleGenerate(MIDTOWN_SCENARIO, { forward });
-    expect(r.json).toMatchObject({ source: "sample", zapier: "sent" });
-    expect(forward).toHaveBeenCalledWith(
-      expect.objectContaining({ projectName: MIDTOWN_SCENARIO.projectName }),
-    );
-  });
-
-  it("forwards to zapier on the groq path too", async () => {
+  it("uses the sample and says so when live generation is not allowed", async () => {
     vi.stubEnv("GROQ_API_KEY", "gsk-test");
-    const fake = generateSamplePackage(MIDTOWN_SCENARIO);
-    const forward = vi.fn().mockResolvedValue("skipped");
-    const r = await handleGenerate(MIDTOWN_SCENARIO, {
-      generate: vi.fn().mockResolvedValue(fake),
-      forward,
-    });
-    expect(r.json).toMatchObject({ source: "groq", zapier: "skipped" });
-  });
-
-  it("does not forward to zapier on validation failure", async () => {
-    const forward = vi.fn();
-    await handleGenerate({ nope: true }, { forward });
-    expect(forward).not.toHaveBeenCalled();
+    const generate = vi.fn();
+    const r = await handleGenerate(MIDTOWN_SCENARIO, { generate, allowLive: () => false });
+    expect(r.json).toMatchObject({ source: "sample", limited: true });
+    expect(generate).not.toHaveBeenCalled();
   });
 });
