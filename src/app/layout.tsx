@@ -11,7 +11,7 @@ const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["lati
 export const metadata: Metadata = {
   title: "That's Extra — Every “Can You Just…” Has a Price.",
   description:
-    "That's Extra turns field notes, labor impacts, and material costs into professional change requests before extra work becomes lost profit.",
+    "That's Extra turns a foreman's field notes into a professional change request, while everyone still remembers who asked.",
 };
 
 export default function RootLayout({

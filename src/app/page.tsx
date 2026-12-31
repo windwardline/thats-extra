@@ -1,11 +1,4 @@
-import {
-  BadgeDollarSign,
-  CalendarClock,
-  FileCheck2,
-  Handshake,
-  ShieldCheck,
-  Timer,
-} from "lucide-react";
+import { BadgeDollarSign, FileCheck2, Timer } from "lucide-react";
 import { Button, Card, Container, SectionHeading } from "@/components/ui";
 import { Reveal } from "@/components/reveal";
 import { WorkflowDiagram } from "@/components/workflow-diagram";
@@ -15,21 +8,10 @@ import { generateSamplePackage } from "@/lib/generator";
 
 const HERO_STEPS = [
   { label: "Foreman" },
-  { label: "Field Notes" },
-  { label: "Zapier Automation" },
-  { label: "AI" },
-  { label: "Professional Change Request" },
-  { label: "Project Manager" },
-  { label: "Recovered Revenue", accent: true },
-];
-
-const AUTOMATION_STEPS = [
-  { label: "Field Report" },
-  { label: "Zapier" },
-  { label: "AI Processing" },
-  { label: "Professional Change Request" },
-  { label: "Email Project Manager" },
-  { label: "Stored Record", accent: true },
+  { label: "Field report" },
+  { label: "AI draft" },
+  { label: "Your review" },
+  { label: "Change request", accent: true },
 ];
 
 const QUOTES = [
@@ -51,24 +33,16 @@ const COST_CHAIN = [
 
 const SOLUTION_STEPS = [
   {
-    label: "Foreman submits a field report",
-    detail: "Two minutes on a phone, standing in the affected area. No laptop, no login hunt.",
+    label: "The foreman files a field report",
+    detail: "What changed, who asked, and what it took.",
   },
   {
-    label: "Zapier processes the submission",
-    detail: "The automation picks it up instantly. Nobody has to remember to do anything.",
+    label: "AI drafts the change request",
+    detail: "It works only from what the report says.",
   },
   {
-    label: "AI drafts a professional change request",
-    detail: "Field shorthand goes in. A document you'd proudly sign comes out.",
-  },
-  {
-    label: "PM receives polished documentation",
-    detail: "In their inbox before the GC's superintendent finishes their coffee.",
-  },
-  {
-    label: "Record is stored for future reporting",
-    detail: "Every extra, logged. Ammunition for the next contract negotiation.",
+    label: "You review it and send it",
+    detail: "Nothing goes to the GC until you say so.",
     accent: true,
   },
 ];
@@ -76,33 +50,18 @@ const SOLUTION_STEPS = [
 const BENEFITS = [
   {
     icon: BadgeDollarSign,
-    title: "Recover lost revenue",
-    copy: "The work you already did, the material you already bought — captured and billed instead of donated.",
+    title: "Bill the work you did",
+    copy: "Labor and material written down while the job is fresh, in a form you can send.",
   },
   {
     icon: Timer,
-    title: "Cut PM admin time",
-    copy: "Your PMs stop playing archaeologist with week-old text threads and get back to running jobs.",
+    title: "Give your PMs their evenings back",
+    copy: "They start from a finished draft, not a week-old text thread.",
   },
   {
     icon: FileCheck2,
-    title: "Field docs that hold up",
-    copy: "Conditions, labor, material, and schedule impacts written down while the work is fresh, not rebuilt from memory.",
-  },
-  {
-    icon: CalendarClock,
-    title: "Same-day response",
-    copy: "Change requests go out while the request is still fresh in everyone's memory, not three weeks later.",
-  },
-  {
-    icon: Handshake,
-    title: "Customers trust paper, not memory",
-    copy: "GCs approve documented, professional requests. They argue with verbal ones.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Margins that survive the punch list",
-    copy: "The job you bid is the job you bill. Extras stay extra, all the way to closeout.",
+    title: "Put it on paper",
+    copy: "A written request with dates and quantities is harder to wave off than a memory.",
   },
 ];
 
@@ -122,19 +81,19 @@ export default function Home() {
               Every &ldquo;Can You Just...&rdquo; Should Come With a Change Order.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-fog">
-              That&apos;s Extra turns field notes, labor impacts, and material costs
-              into professional change requests before extra work becomes lost profit.
+              That&apos;s Extra turns a foreman&apos;s field notes into a professional change
+              request, while everyone still remembers who asked.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button href="/demo">Demo the Workflow</Button>
+              <Button href="/demo">Try the demo</Button>
               <Button href="/demo?sample=1" variant="ghost">
-                Generate a Sample Change Request
+                See it with a sample job
               </Button>
             </div>
           </div>
           <Card className="lg:justify-self-end">
             <p className="mb-5 font-utility text-xs uppercase tracking-[0.2em] text-fog">
-              How the money gets home
+              From request to paperwork
             </p>
             <WorkflowDiagram steps={HERO_STEPS} />
           </Card>
@@ -185,7 +144,7 @@ export default function Home() {
             <SectionHeading
               eyebrow="The Fix"
               title="From &ldquo;can you just&rdquo; to &ldquo;sign right here.&rdquo;"
-              lede="Five steps between the request and the recovered dollar. Your crew touches exactly one of them."
+              lede="Three steps from the request to the paperwork."
             />
           </Reveal>
           <Reveal className="mt-12 max-w-2xl">
@@ -194,26 +153,14 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* 4 — Automation strip */}
-      <section className="border-b border-line">
-        <Container className="py-16 lg:py-20">
-          <Reveal>
-            <WorkflowDiagram steps={AUTOMATION_STEPS} orientation="horizontal" />
-            <p className="mt-8 font-utility text-xs uppercase tracking-[0.2em] text-fog">
-              Thirty seconds to understand. Ninety seconds to run.
-            </p>
-          </Reveal>
-        </Container>
-      </section>
-
-      {/* 5 — Demo scenario */}
+      {/* 4 — Demo scenario */}
       <section className="border-b border-line bg-surface/40">
         <Container className="py-20 lg:py-24">
           <Reveal>
             <SectionHeading
               eyebrow="See It Work"
-              title="One revised ceiling plan. Twelve relocated fixtures. Zero lost dollars."
-              lede={`${MIDTOWN_SCENARIO.companyName} gets a revised RCP after rough-in on the ${MIDTOWN_SCENARIO.projectName}. Here's the field report — and the package the automation sends back.`}
+              title="One revised ceiling plan. Twelve relocated fixtures. One change request."
+              lede={`${MIDTOWN_SCENARIO.companyName} gets a revised RCP after rough-in on the ${MIDTOWN_SCENARIO.projectName}. Here's the field report — and the change request it becomes.`}
             />
           </Reveal>
           <Reveal className="mt-10 grid gap-8 lg:grid-cols-[2fr_3fr]">
@@ -255,7 +202,7 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* 6 — Benefits */}
+      {/* 5 — Benefits */}
       <section className="border-b border-line">
         <Container className="py-20 lg:py-24">
           <Reveal>
@@ -264,7 +211,7 @@ export default function Home() {
               title="Built for the people who actually build things."
             />
           </Reveal>
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-6 sm:grid-cols-3">
             {BENEFITS.map((benefit) => (
               <Reveal key={benefit.title}>
                 <Card className="h-full">
@@ -280,7 +227,7 @@ export default function Home() {
         </Container>
       </section>
 
-      {/* 7 — CTA band */}
+      {/* 6 — CTA band */}
       <section>
         <Container className="py-20 text-center lg:py-28">
           <Reveal>
@@ -288,9 +235,9 @@ export default function Home() {
               The next &ldquo;can you just...&rdquo; is coming. Be ready for it.
             </h2>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Button href="/demo">Demo the Workflow</Button>
+              <Button href="/demo">Try the demo</Button>
               <Button href="/demo?sample=1" variant="ghost">
-                Generate a Sample Change Request
+                See it with a sample job
               </Button>
             </div>
           </Reveal>
