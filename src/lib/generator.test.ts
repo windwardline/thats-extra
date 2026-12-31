@@ -25,4 +25,11 @@ describe("generateSamplePackage", () => {
     const hvac = generateSamplePackage({ ...MIDTOWN_SCENARIO, trade: "HVAC" });
     expect(hvac.customerFacingRequest.toLowerCase()).toContain("mechanical");
   });
+
+  it("asserts nothing the report did not say", () => {
+    const text = Object.values(pkg).join("\n");
+    expect(text).not.toMatch(
+      /photo|attached|field measurement|contract rates|qualified|supplier documentation|installed per|drawings at your/i,
+    );
+  });
 });

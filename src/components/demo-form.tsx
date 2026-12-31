@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/print-button";
 import { buttonGhost, buttonPrimary } from "@/components/ui";
 import {
   CHANGE_TYPES,
+  FIELD_LIMITS,
   TRADES,
   URGENCIES,
   fieldReportSchema,
@@ -140,6 +141,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
           <Field label="Company Name" error={errors.companyName}>
             <input
               className={inputClass}
+              maxLength={FIELD_LIMITS.companyName}
               value={values.companyName}
               onChange={(e) => set("companyName", e.target.value)}
               placeholder="Windward Electric Co."
@@ -148,6 +150,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
           <Field label="Project Name" error={errors.projectName}>
             <input
               className={inputClass}
+              maxLength={FIELD_LIMITS.projectName}
               value={values.projectName}
               onChange={(e) => set("projectName", e.target.value)}
               placeholder="Midtown Office Renovation"
@@ -156,6 +159,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
           <Field label="Submitted By" error={errors.submittedBy}>
             <input
               className={inputClass}
+              maxLength={FIELD_LIMITS.submittedBy}
               value={values.submittedBy}
               onChange={(e) => set("submittedBy", e.target.value)}
               placeholder="Name, role"
@@ -165,6 +169,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
             <input
               type="email"
               className={inputClass}
+              maxLength={FIELD_LIMITS.pmEmail}
               value={values.pmEmail}
               onChange={(e) => set("pmEmail", e.target.value)}
               placeholder="pm@yourcompany.com"
@@ -198,6 +203,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
           <Field label="Description of Changed Condition" error={errors.description}>
             <textarea
               className={`${inputClass} min-h-24`}
+              maxLength={FIELD_LIMITS.description}
               value={values.description}
               onChange={(e) => set("description", e.target.value)}
               placeholder="What changed, who directed it, and which drawings it affects."
@@ -207,6 +213,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
             <Field label="Labor Impact" error={errors.laborImpact}>
               <textarea
                 className={`${inputClass} min-h-20`}
+                maxLength={FIELD_LIMITS.laborImpact}
                 value={values.laborImpact}
                 onChange={(e) => set("laborImpact", e.target.value)}
                 placeholder="Crew size and hours."
@@ -215,6 +222,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
             <Field label="Material Impact" error={errors.materialImpact}>
               <textarea
                 className={`${inputClass} min-h-20`}
+                maxLength={FIELD_LIMITS.materialImpact}
                 value={values.materialImpact}
                 onChange={(e) => set("materialImpact", e.target.value)}
                 placeholder="Material, equipment, rentals."
@@ -223,6 +231,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
             <Field label="Schedule Impact" error={errors.scheduleImpact}>
               <textarea
                 className={`${inputClass} min-h-20`}
+                maxLength={FIELD_LIMITS.scheduleImpact}
                 value={values.scheduleImpact}
                 onChange={(e) => set("scheduleImpact", e.target.value)}
                 placeholder="Days added, sequencing holds."
@@ -244,6 +253,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
             <Field label="Requested Next Step" error={errors.requestedNextStep}>
               <input
                 className={inputClass}
+                maxLength={FIELD_LIMITS.requestedNextStep}
                 value={values.requestedNextStep}
                 onChange={(e) => set("requestedNextStep", e.target.value)}
                 placeholder="Issue change order before close-in."
@@ -252,10 +262,14 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
           </div>
         </div>
 
+        <p className="mt-6 text-xs leading-relaxed text-fog">
+          This demo sends no email. Your report goes to Groq, an AI provider, for drafting, so use
+          example details rather than real project or customer information.
+        </p>
         <button
           type="submit"
           disabled={loading}
-          className={`${buttonPrimary} mt-8 px-6 py-3 text-sm font-semibold disabled:opacity-60`}
+          className={`${buttonPrimary} mt-4 px-6 py-3 text-sm font-semibold disabled:opacity-60`}
         >
           {loading ? "Drafting your change request…" : "Generate Change Request"}
         </button>
@@ -285,14 +299,11 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
 
       {result ? (
         <div ref={resultRef} className="scroll-mt-24">
-          <div className="print-hidden mb-4 flex items-center justify-between gap-3">
-            {result.zapier === "sent" ? (
+          <div className="print-hidden mb-4 flex flex-wrap items-center justify-between gap-3">
+            {result.limited ? (
               <p className="text-sm text-fog">
-                Also dispatched to the live automation — check the PM&apos;s inbox.
-              </p>
-            ) : result.zapier === "failed" ? (
-              <p className="text-sm text-amber">
-                Automation dispatch failed — the package below is unaffected.
+                Live AI is limited to a few drafts per visitor. This one comes from the built-in
+                sample generator.
               </p>
             ) : (
               <span />

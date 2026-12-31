@@ -21,7 +21,7 @@ export default async function DemoPage({
         <SectionHeading
           eyebrow="Live Demo"
           title="File the report. Keep the money."
-          lede="Fill out the field report the way a foreman would — quick notes, real impacts. The automation turns it into a change request package on the spot."
+          lede="Fill out the field report the way a foreman would — quick notes, real impacts. AI drafts the change request package on the spot."
         />
       </div>
       <div className="mt-12 max-w-3xl">

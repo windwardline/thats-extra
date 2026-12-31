@@ -15,7 +15,7 @@ import { generateSamplePackage } from "@/lib/generator";
 
 const HERO_STEPS = [
   { label: "Foreman" },
-  { label: "Photos + Notes" },
+  { label: "Field Notes" },
   { label: "Zapier Automation" },
   { label: "AI" },
   { label: "Professional Change Request" },
@@ -55,10 +55,6 @@ const SOLUTION_STEPS = [
     detail: "Two minutes on a phone, standing in the affected area. No laptop, no login hunt.",
   },
   {
-    label: "Photos and notes are uploaded",
-    detail: "The evidence leaves the phone while the dust is still settling.",
-  },
-  {
     label: "Zapier processes the submission",
     detail: "The automation picks it up instantly. Nobody has to remember to do anything.",
   },
@@ -91,7 +87,7 @@ const BENEFITS = [
   {
     icon: FileCheck2,
     title: "Field docs that hold up",
-    copy: "Photos, impacts, and dates captured on the spot — documentation that survives a dispute.",
+    copy: "Conditions, labor, material, and schedule impacts written down while the work is fresh, not rebuilt from memory.",
   },
   {
     icon: CalendarClock,
@@ -126,7 +122,7 @@ export default function Home() {
               Every &ldquo;Can You Just...&rdquo; Should Come With a Change Order.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-fog">
-              That&apos;s Extra turns field notes, photos, labor impacts, and material costs
+              That&apos;s Extra turns field notes, labor impacts, and material costs
               into professional change requests before extra work becomes lost profit.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -189,7 +185,7 @@ export default function Home() {
             <SectionHeading
               eyebrow="The Fix"
               title="From &ldquo;can you just&rdquo; to &ldquo;sign right here.&rdquo;"
-              lede="Six steps between the request and the recovered dollar. Your crew touches exactly one of them."
+              lede="Five steps between the request and the recovered dollar. Your crew touches exactly one of them."
             />
           </Reveal>
           <Reveal className="mt-12 max-w-2xl">

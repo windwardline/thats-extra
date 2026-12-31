@@ -10,8 +10,6 @@ import type { ChangeRequestPackage, FieldReport } from "@/lib/schema";
 type TradeVoice = {
   /** How the discipline is named in formal documents. */
   discipline: string;
-  /** What the crew is called. */
-  crew: string;
   /** The scope noun for the affected work. */
   scope: string;
 };
@@ -19,12 +17,10 @@ type TradeVoice = {
 const TRADE_VOICE: Record<FieldReport["trade"], TradeVoice> = {
   Electrical: {
     discipline: "electrical",
-    crew: "electricians",
     scope: "electrical installations",
   },
   HVAC: {
     discipline: "mechanical",
-    crew: "sheet metal and mechanical technicians",
     scope: "mechanical and sheet metal installations",
   },
 };
@@ -51,13 +47,13 @@ export function generateSamplePackage(report: FieldReport): ChangeRequestPackage
 
   const executiveSummary = `${report.companyName} has identified a changed condition on the ${report.projectName} project that falls outside our contracted scope of work. The condition — categorized as ${report.changeType.toLowerCase()} — directly impacts labor, material, and schedule for our ${voice.discipline} scope. This change request documents the condition, quantifies the impacts as currently known, and requests written authorization before the affected work proceeds. Urgency is rated ${report.urgency}.`;
 
-  const existingCondition = `Work in the affected area was installed per the contract documents in effect at the time of installation. ${report.description}`;
+  const existingCondition = report.description;
 
   const requestedChange = `${report.companyName} requests a change order covering the labor, material, equipment, and schedule impacts described below. The requested next step from the field is: ${report.requestedNextStep}`;
 
-  const laborImpact = `${report.laborImpact} Crew composition and hours reflect the field supervisor's assessment at the time of this report; final hours will be reconciled on completion. All labor will be performed by qualified ${voice.crew} at contract rates.`;
+  const laborImpact = `${report.laborImpact} Labor is stated as reported from the field.`;
 
-  const materialImpact = `${report.materialImpact} Material quantities are based on field measurement and will be supported by supplier documentation upon request.`;
+  const materialImpact = `${report.materialImpact} Materials are stated as reported from the field.`;
 
   const scheduleImpact = `${report.scheduleImpact} Schedule impacts assume authorization is received within the response window requested below; delayed direction may extend the impact.`;
 
@@ -76,7 +72,7 @@ export function generateSamplePackage(report: FieldReport): ChangeRequestPackage
     ``,
     `Schedule impact: ${report.scheduleImpact}`,
     ``,
-    `${report.companyName} is prepared to proceed upon approval. ${window} We appreciate your prompt attention and are available to walk the affected area with the ${voice.discipline} scope drawings at your convenience.`,
+    `${report.companyName} is prepared to proceed upon approval. ${window} We appreciate your prompt attention.`,
   ].join("\n");
 
   const emailDraft = [
@@ -85,7 +81,7 @@ export function generateSamplePackage(report: FieldReport): ChangeRequestPackage
     ``,
     `Hi,`,
     ``,
-    `Attached is a change request for the ${report.projectName} project covering a ${report.changeType.toLowerCase()} that impacts our ${voice.discipline} scope.`,
+    `This is a change request for the ${report.projectName} project covering a ${report.changeType.toLowerCase()} that impacts our ${voice.discipline} scope.`,
     ``,
     `Quick summary: ${report.description}`,
     ``,
@@ -95,7 +91,7 @@ export function generateSamplePackage(report: FieldReport): ChangeRequestPackage
     ``,
     `${window}`,
     ``,
-    `Please review and let me know if you need anything else to process this. Photos and field notes are available on request.`,
+    `Please review and let me know if you need anything else to process this.`,
     ``,
     `Thanks,`,
     `${author}`,

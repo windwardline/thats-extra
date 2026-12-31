@@ -16,4 +16,4 @@ You should receive a reply within 72 hours.
 
 - This repository and the deployment at https://thats-extra.windwardline.com
 - Security-relevant surfaces: the `POST /api/generate` route (input
-  validation, upstream API key handling) and secret handling in CI.
+  validation, live-call limits, upstream API key handling) and secret handling in CI.

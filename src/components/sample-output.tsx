@@ -37,7 +37,7 @@ export function SampleOutput({
         {source === "groq" ? (
           <Badge tone="amber">Live AI</Badge>
         ) : (
-          <Badge title="Set GROQ_API_KEY to generate live.">Sample Mode</Badge>
+          <Badge title="Built from a fixed template, not by AI.">Sample Mode</Badge>
         )}
       </div>
       <dl className="divide-y divide-line">

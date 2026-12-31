@@ -27,7 +27,7 @@ export default function ContractPage() {
 
       <DocSection number="2" title="Client Responsibilities">
         <ul className="list-disc space-y-2 pl-5">
-          <li>Provide access to the accounts the workflow runs in (Zapier, OpenAI, Google, storage) or authorize Provider to create them on Client&apos;s behalf</li>
+          <li>Provide access to the accounts the workflow runs in (Zapier, Groq, Google, storage) or authorize Provider to create them on Client&apos;s behalf</li>
           <li>Designate a project lead with authority to make configuration decisions</li>
           <li>Make foremen and project managers available for the training sessions</li>
           <li>Review AI-generated drafts before sending them to customers (see Section 8)</li>
@@ -53,8 +53,8 @@ export default function ContractPage() {
       <DocSection number="5" title="Intellectual Property">
         <p>
           Provider retains all right, title, and interest in the That&apos;s Extra platform,
-          workflow designs, prompts, and templates. Client owns its data — all field reports,
-          photos, and generated change request documents — and may export it at any time.
+          workflow designs, prompts, and templates. Client owns its data — all field reports
+          and generated change request documents — and may export it at any time.
           Nothing in this Agreement transfers ownership of either party&apos;s pre-existing
           intellectual property.
         </p>

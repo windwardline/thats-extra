@@ -30,16 +30,17 @@ export default function ProposalPage() {
 
       <DocSection number="2" title="Business Problem">
         <p>
-          Industry experience across specialty trades puts undocumented extra work at{" "}
-          <strong>3–5% of annual contract value</strong>. The pattern is consistent: the work is
+          This proposal assumes undocumented extra work runs at{" "}
+          <strong>3–5% of annual contract value</strong>, a range discovery will test against
+          Windward&apos;s own records. The pattern is familiar: the work is
           performed, the material is consumed, and the documentation trail dies in a text thread
           or on a foreman&apos;s phone.
         </p>
         <p>
           Against Windward&apos;s approximately <strong>$2.4M in annual contract volume</strong>,
           that range represents <strong>$72,000–$120,000 per year</strong> in performed-but-unbilled
-          work. Recovering even half of it pays for this engagement many times over in the first
-          quarter.
+          work. Recovering half of it returns $36,000–$60,000 a year against a first-year cost of
+          $8,988.
         </p>
       </DocSection>
 
@@ -53,13 +54,13 @@ export default function ProposalPage() {
         </p>
         <p>
           Every submission is also logged to a running record, giving Windward a project-by-project
-          view of extras requested, approved, and outstanding.
+          view of the extras submitted.
         </p>
       </DocSection>
 
       <DocSection number="4" title="Deliverables">
         <ul className="list-disc space-y-2 pl-5">
-          <li>Configured field-report-to-change-request workflow (Zapier + OpenAI), live in Windward&apos;s accounts</li>
+          <li>Configured field-report-to-change-request workflow (Zapier + Groq), live in Windward&apos;s accounts</li>
           <li>Branded change request template (Google Doc + PDF export)</li>
           <li>Field report form tailored to Windward&apos;s trades and change types</li>
           <li>Stored-record log with per-project reporting</li>
@@ -101,7 +102,7 @@ export default function ProposalPage() {
       <DocSection number="7" title="Implementation Process">
         <ol className="list-decimal space-y-2 pl-5">
           <li>Kickoff and discovery walkthrough with ops and PM leads</li>
-          <li>Workflow configuration in Windward-owned accounts (Zapier, OpenAI, Google)</li>
+          <li>Workflow configuration in Windward-owned accounts (Zapier, Groq, Google)</li>
           <li>Template and form review with one revision round</li>
           <li>Two-project live pilot with daily check-ins</li>
           <li>Training, go-live, and transition to the 30-day tuning period</li>
