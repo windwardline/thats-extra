@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import { Container, SectionHeading } from "@/components/ui";
 import { DemoForm } from "@/components/demo-form";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/demo",
   title: "Demo — That's Extra",
   description:
     "File a field report and watch it become a professional change request package.",
-};
+});
 
 export default async function DemoPage({
   searchParams,

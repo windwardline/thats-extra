@@ -5,6 +5,14 @@ import { WorkflowDiagram } from "@/components/workflow-diagram";
 import { SampleOutput } from "@/components/sample-output";
 import { MIDTOWN_SCENARIO } from "@/lib/sample-scenario";
 import { generateSamplePackage } from "@/lib/generator";
+import { pageMetadata } from "@/lib/site";
+
+export const metadata = pageMetadata({
+  path: "/",
+  title: "That's Extra — Every “Can You Just…” Has a Price.",
+  description:
+    "That's Extra turns a foreman's field notes into a professional change request, while everyone still remembers who asked.",
+});
 
 const HERO_STEPS = [
   { label: "Foreman" },

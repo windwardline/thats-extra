@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import { Button, Card, Container, SectionHeading } from "@/components/ui";
 import { Reveal } from "@/components/reveal";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/workflow",
   title: "How It Works — That's Extra",
   description:
     "Three steps from a jobsite request to a change request: the foreman reports it, AI drafts it, you review and send it.",
-};
+});
 
 const STEPS = [
   {
