@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** The plain page around sign-in: the name, a heading, and one thing to do. */
-export function SignInFrame({ title, children }: { title: string; children: ReactNode }) {
+/** A page with the name, a heading, and one thing to do. */
+export function PlainFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col px-6 py-12 sm:py-20">
       <Link

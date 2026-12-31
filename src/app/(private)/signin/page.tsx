@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SignInForm } from "@/app/(private)/signin/signin-form";
-import { SignInFrame } from "@/components/signin-frame";
+import { PlainFrame } from "@/components/plain-frame";
 import { authConfig } from "@/lib/auth/config";
 import { logFailure } from "@/lib/auth/log";
 import { currentViewer } from "@/lib/auth/viewer";
@@ -17,7 +17,7 @@ export default async function SignInPage() {
   const available = authConfig() !== null && viewer !== "unavailable";
   if (viewer && viewer !== "unavailable") redirect(viewer.kind === "owner" ? "/owner" : "/app");
   return (
-    <SignInFrame title="Sign in">
+    <PlainFrame title="Sign in">
       {available ? (
         <SignInForm />
       ) : (
@@ -25,6 +25,6 @@ export default async function SignInPage() {
           Sign-in isn&apos;t working right now. Try again in a few minutes.
         </p>
       )}
-    </SignInFrame>
+    </PlainFrame>
   );
 }
