@@ -17,7 +17,7 @@ export function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-2 text-[13px] text-fog transition-colors hover:bg-surface hover:text-bright sm:px-3 sm:text-sm"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-2 text-[0.8125rem] text-fog transition-colors hover:bg-surface hover:text-bright sm:px-3 sm:text-sm"
             >
               {item.label}
             </Link>

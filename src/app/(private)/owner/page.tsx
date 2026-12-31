@@ -1,0 +1,76 @@
+import type { Metadata } from "next";
+import { addCompany, inviteToCompany, pauseCompany } from "@/app/(private)/owner/actions";
+import { ActionButton } from "@/components/action-button";
+import { FieldForm } from "@/components/field-form";
+import { PrivateHeader } from "@/components/private-header";
+import { Badge, Card, Container } from "@/components/ui";
+import { requireOwner } from "@/lib/auth/viewer";
+import { getDb } from "@/lib/db/client";
+import { listCompanies } from "@/lib/office/companies";
+
+export const metadata: Metadata = { title: "Companies — That's Extra" };
+
+export default async function OwnerPage() {
+  const owner = await requireOwner();
+  const companies = await listCompanies(getDb(), owner);
+  return (
+    <>
+      <PrivateHeader viewer={owner} />
+      <Container className="flex-1 py-8">
+        <main className="max-w-3xl">
+          <h1 tabIndex={-1} className="font-display text-2xl font-semibold tracking-tight text-bright">Companies</h1>
+          <div className="mt-6">
+            <FieldForm action={addCompany} name="name" label="Company name" button="Add company" maxLength={120} />
+          </div>
+          <ul className="mt-8 space-y-4">
+            {companies.map((company) => (
+              <li key={company.id}>
+                <Card className="p-4 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <h2 className="min-w-0 break-words font-display text-lg font-semibold text-bright">{company.name}</h2>
+                      <Badge tone={company.suspended ? "amber" : "neutral"}>{company.suspended ? "Paused" : "Active"}</Badge>
+                    </div>
+                    <ActionButton
+                      key={String(company.suspended)}
+                      action={pauseCompany.bind(null, company.id, !company.suspended)}
+                      label={company.suspended ? "Restore" : "Pause"}
+                      name={company.name}
+                      ask={
+                        company.suspended
+                          ? undefined
+                          : {
+                              title: `Pause ${company.name}?`,
+                              body: "They can read their records but not add to them.",
+                            }
+                      }
+                    />
+                  </div>
+                  {company.officeUsers.length ? (
+                    <ul className="my-4 space-y-1 text-sm text-bright">
+                      {company.officeUsers.map((email) => (
+                        <li key={email} className="break-all">
+                          {email}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="my-4 text-sm text-fog">Nobody has access yet.</p>
+                  )}
+                  <FieldForm
+                    action={inviteToCompany.bind(null, company.id)}
+                    name="email"
+                    type="email"
+                    label="Give someone access"
+                    button="Add"
+                    maxLength={254}
+                  />
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </main>
+      </Container>
+    </>
+  );
+}

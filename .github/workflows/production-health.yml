@@ -2,7 +2,8 @@ name: Production health
 
 # /api/generate hides a dead model behind its sample generator, so a green build
 # says nothing about the live path. Groq shut down llama-3.3-70b-versatile on
-# 2026-08-16 and nothing reported it until 2026-12-25. This asks production.
+# 2026-08-16 and nothing reported it until 2026-12-25. This asks production,
+# and asks it about the database too.
 on:
   schedule:
     - cron: "41 12 * * *"
@@ -17,21 +18,23 @@ concurrency:
 
 jobs:
   live-model:
-    name: Live model answers
+    name: Live model and database answer
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Assert production can reach its model
+      - name: Assert production can reach its model and database
         env:
           HEALTH_URL: https://thats-extra.windwardline.com/api/health
         run: |
           for attempt in 1 2 3; do
             code=$(curl -sS -m 20 -o health.json -w '%{http_code}' "$HEALTH_URL") || code=000
             echo "attempt $attempt: HTTP $code $(head -c 300 health.json 2>/dev/null)"
-            if [ "$code" = 200 ] && jq -e '.status == "ok" and (.model | length > 0)' health.json >/dev/null; then
+            if [ "$code" = 200 ] && jq -e '.status == "ok" and (.model | length > 0) and .database == "ok"' health.json >/dev/null; then
               exit 0
             fi
             [ "$attempt" = 3 ] || sleep 70  # past the endpoint's one-minute cache
           done
-          echo "::error::Production cannot reach its model; /demo is serving Sample Mode."
+          model=$(jq -r '.reason // "ok"' health.json 2>/dev/null) || model=unknown
+          database=$(jq -r '.database // "unknown"' health.json 2>/dev/null) || database=unknown
+          echo "::error::Production is unhealthy. Model: ${model:-unknown}. Database: ${database:-unknown}."
           exit 1

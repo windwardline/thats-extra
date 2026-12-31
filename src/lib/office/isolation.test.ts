@@ -13,7 +13,9 @@ import type { OfficeActor, OwnerActor } from "@/lib/office/result";
 // functions comes from the folder, so a new one fails here until it has a case.
 
 const NOT_FOR_OFFICES = [
-  "normalizeEmail", // these four touch no records themselves
+  "normalizeEmail", // these six touch no records themselves
+  "invitation",
+  "zoneLabel",
   "ok",
   "refuse",
   "officeWrite",

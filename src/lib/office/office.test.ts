@@ -44,14 +44,16 @@ const events = (companyId: string) =>
   );
 
 describe("people", () => {
-  it("treats capitals and spaces in an address as the same person", async () => {
+  // The answer to the first try may have been lost on the way back.
+  it("treats capitals and spaces as the same person, and answers a repeat like the first", async () => {
     const { actor } = await office();
     const user = must(await inviteColleague(t.app, actor, "  Sam.Ortiz@Example.com ", OWNERS));
     expect(user.email).toBe("sam.ortiz@example.com");
     expect(await inviteColleague(t.app, actor, "SAM.ORTIZ@example.com", OWNERS)).toEqual({
-      ok: false,
-      reason: "in_use",
+      ok: true,
+      value: user,
     });
+    expect((await listPeople(t.app, actor)).filter((p) => p.email === user.email)).toHaveLength(1);
   });
 
   it("refuses an address another company uses, until it is removed there", async () => {

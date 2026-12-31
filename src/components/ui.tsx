@@ -20,6 +20,11 @@ export const buttonBase =
 export const buttonPrimary = `${buttonBase} bg-amber-fill text-on-amber hover:bg-amber-fill-hover shadow-[0_0_24px_rgba(245,165,36,0.25)]`;
 export const buttonGhost = `${buttonBase} border border-line text-fog hover:border-fog hover:text-bright`;
 
+/** 16px on phones: iPhones zoom the page into anything smaller. */
+export const inputClass =
+  "w-full min-h-11 rounded-md border border-fog bg-ink px-3 py-2 text-base sm:text-sm text-bright placeholder:text-fog/60 focus:border-amber focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber aria-invalid:border-amber";
+export const labelClass = "mb-1.5 block text-sm font-medium text-bright";
+
 export function Button({
   href,
   variant = "primary",

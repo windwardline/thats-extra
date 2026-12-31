@@ -52,7 +52,15 @@ async function invite(
      returning id, email`,
     [companyId, email],
   );
-  if (!user) return refuse("in_use");
+  if (!user) {
+    // Someone already in this company: the answer to an earlier try may have
+    // been lost, so give it again. Anyone else's address stays refused.
+    const [same] = await tx.query<OfficeUser>(
+      "select id, email from office_users where company_id = $1 and email = $2 and removed_at is null",
+      [companyId, email],
+    );
+    return same ? ok(same) : refuse("in_use");
+  }
   await addEvent(tx, actor, { companyId, kind: "person_invited", detail: { email } });
   return ok(user);
 }

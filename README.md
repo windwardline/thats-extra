@@ -20,7 +20,10 @@ sends nothing.
 | `/workflow` | How It Works: what goes into each step and what comes out |
 | `/sitemap.xml`, `/robots.txt`, `/opengraph-image` | Search and link previews, built from `src/lib/nav.ts` and `src/lib/site.ts` |
 | `POST /api/generate` | Change request generation — Groq with deterministic fallback |
-| `GET /api/health` | Whether production can reach its model: 200, or 503 with the reason |
+| `/signin`, `/signin/confirm` | Sign-in by emailed link |
+| `/app` | A company's jobs and people, for its office |
+| `/owner` | Companies and who has access, for whoever runs the site |
+| `GET /api/health` | Whether production can reach its model and database: 200, or 503 with what failed |
 
 `/proposal` and `/contract` were template pages. They now redirect home.
 
@@ -47,7 +50,7 @@ Form (zod-validated) → POST /api/generate
 deterministic — it builds a realistic, trade-aware package from the actual form inputs with
 no network, no clock, no randomness. The UI reports the source honestly: an amber **Live AI**
 badge or a neutral **Sample Mode** badge. Stack: Next.js (App Router), TypeScript, Tailwind
-CSS v4, zod, Vitest.
+CSS v4, zod, Supabase (Postgres and sign-in), Vitest.
 
 ## Setup
 
@@ -58,7 +61,8 @@ npm run dev                  # http://localhost:3000
 ```
 
 Set `GROQ_API_KEY` in `.env.local` to enable live AI generation. Without it, the demo
-runs in Sample Mode.
+runs in Sample Mode. Sign-in needs the variables in [docs/operations.md](docs/operations.md);
+without them `/signin` says it isn't working and everything public still runs.
 
 ## Testing
 
@@ -79,12 +83,14 @@ claims public pages must not make. Layout is checked in a browser.
 
 The evals grade four live generations: the report's facts survive, no price or placeholder is
 invented, and instructions typed into a report are ignored. A daily workflow checks that
-production still reaches its model.
+production still reaches its model and database.
+
+Database tests run every migration on PGlite, or on Postgres 17 in CI. They try to cross from one
+company to another through every table and every office function.
 
 ## Deployment (Vercel)
 
 Live at [thats-extra.windwardline.com](https://thats-extra.windwardline.com). The repo is
 connected to Vercel; pushes to `main` deploy to production automatically. `GROQ_API_KEY`
-is set in the Vercel project's environment variables.
-
-No other configuration is required — there is no database and no server state.
+is set in the Vercel project's environment variables. The database and sign-in are covered in
+[docs/operations.md](docs/operations.md). Previews get neither.
