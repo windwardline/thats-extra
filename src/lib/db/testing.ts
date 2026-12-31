@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Db, Tx } from "@/lib/db/types";
+import { poolDb } from "@/lib/db/client";
+import type { Db } from "@/lib/db/types";
 
 /**
  * A throwaway database with every migration applied. `app` has the server's
@@ -74,24 +75,7 @@ async function postgres(url: string): Promise<Engine> {
   target.pathname = `/${name}`;
   const pool = new Pool({ connectionString: target.href, max: 4 });
   return {
-    db: {
-      async transaction<T>(fn: (tx: Tx) => Promise<T>) {
-        const client = await pool.connect();
-        try {
-          await client.query("begin");
-          const value = await fn({
-            query: async <R>(sql: string, params?: unknown[]) => (await client.query(sql, params)).rows as R[],
-          });
-          await client.query("commit");
-          return value;
-        } catch (err) {
-          await client.query("rollback");
-          throw err;
-        } finally {
-          client.release();
-        }
-      },
-    },
+    db: poolDb(pool),
     exec: (sql) => pool.query(sql),
     async close() {
       await pool.end();
