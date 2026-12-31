@@ -17,6 +17,7 @@ export const FIELD_LIMITS = {
   companyName: 120,
   projectName: 160,
   submittedBy: 120,
+  requestedBy: 120,
   description: 2_000,
   laborImpact: 1_000,
   materialImpact: 1_000,
@@ -31,10 +32,15 @@ const text = (field: keyof typeof FIELD_LIMITS, required: string, min = 1) =>
     .min(min, required)
     .max(FIELD_LIMITS[field], `Keep this to ${FIELD_LIMITS[field].toLocaleString("en-US")} characters`);
 
+const EMAIL_OR_EMPTY = new RegExp(`^$|${z.regexes.email.source}`);
+
 export const fieldReportSchema = z.object({
   companyName: text("companyName", "Company name is required"),
   projectName: text("projectName", "Project name is required"),
   submittedBy: text("submittedBy", "Submitted by is required"),
+  requestedBy: text("requestedBy", "Name the person who asked for the change"),
+  /** YYYY-MM-DD, or empty when the report does not say. */
+  requestedOn: z.union([z.literal(""), z.iso.date()], "Enter a valid date"),
   trade: z.enum(TRADES),
   changeType: z.enum(CHANGE_TYPES),
   description: text("description", "Describe the changed condition in at least 10 characters", 10),
@@ -43,9 +49,10 @@ export const fieldReportSchema = z.object({
   scheduleImpact: text("scheduleImpact", "Schedule impact is required"),
   urgency: z.enum(URGENCIES),
   requestedNextStep: text("requestedNextStep", "Requested next step is required"),
+  /** Only addresses the drafted email. Nothing is sent to it. */
   pmEmail: z
-    .email("Enter a valid email for the project manager")
-    .max(FIELD_LIMITS.pmEmail, "Enter a valid email for the project manager"),
+    .email({ error: "Enter a valid email, or leave this empty", pattern: EMAIL_OR_EMPTY })
+    .max(FIELD_LIMITS.pmEmail, "Enter a valid email, or leave this empty"),
 });
 
 export type FieldReport = z.infer<typeof fieldReportSchema>;

@@ -8,6 +8,8 @@ export const MIDTOWN_SCENARIO: FieldReport = {
   companyName: "Windward Electric Co.",
   projectName: "Midtown Office Renovation",
   submittedBy: "Dave Kowalski, Foreman",
+  requestedBy: "Tom Brandt, GC superintendent",
+  requestedOn: "2026-12-01",
   trade: "Electrical",
   changeType: "GC / Owner Request",
   description:

@@ -18,6 +18,14 @@ describe("fieldReportSchema", () => {
     }
   });
 
+  it("asks who made the request, and accepts a missing date or manager email", () => {
+    const report = { ...MIDTOWN_SCENARIO, requestedOn: "", pmEmail: "" };
+    expect(fieldReportSchema.safeParse(report).success).toBe(true);
+    const unnamed = fieldReportSchema.safeParse({ ...report, requestedBy: "" });
+    expect(unnamed.error?.issues.map((i) => i.path[0])).toEqual(["requestedBy"]);
+    expect(fieldReportSchema.safeParse({ ...report, requestedOn: "last week" }).success).toBe(false);
+  });
+
   it("rejects an unknown trade", () => {
     expect(fieldReportSchema.safeParse({ ...MIDTOWN_SCENARIO, trade: "Plumbing" }).success).toBe(false);
   });
@@ -29,7 +37,7 @@ describe("fieldReportSchema", () => {
   });
 
   it("caps every free-text field", () => {
-    const enums = ["trade", "changeType", "urgency"];
+    const enums = ["trade", "changeType", "urgency", "requestedOn"];
     const text = Object.keys(fieldReportSchema.shape).filter((k) => !enums.includes(k));
     expect(Object.keys(FIELD_LIMITS).sort()).toEqual(text.sort());
   });

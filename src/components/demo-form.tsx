@@ -22,6 +22,8 @@ const EMPTY: FormValues = {
   companyName: "",
   projectName: "",
   submittedBy: "",
+  requestedBy: "",
+  requestedOn: "",
   trade: "Electrical",
   changeType: CHANGE_TYPES[0],
   description: "",
@@ -34,25 +36,34 @@ const EMPTY: FormValues = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-line bg-ink px-3 py-2 text-sm text-bright placeholder:text-fog/60 focus:border-amber focus:outline-none";
+  "w-full rounded-md border border-line bg-ink px-3 py-2 text-base sm:text-sm text-bright placeholder:text-fog/60 scroll-mt-32 focus:border-amber focus:outline-none aria-invalid:border-amber";
 
 function Field({
+  id,
   label,
   error,
   children,
 }: {
+  id: keyof FieldReport;
   label: string;
   error?: string;
   children: React.ReactNode;
 }) {
   return (
-    <label className="block">
-      <span className="mb-1.5 block font-utility text-xs uppercase tracking-wider text-fog">
+    <div>
+      <label
+        htmlFor={id}
+        className="mb-1.5 block font-utility text-xs uppercase tracking-wider text-fog"
+      >
         {label}
-      </span>
+      </label>
       {children}
-      {error ? <span className="mt-1 block text-xs text-amber">{error}</span> : null}
-    </label>
+      {error ? (
+        <p id={`${id}-error`} className="mt-1 text-xs text-amber">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -64,17 +75,42 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<GenerateResponse | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (result && resultRef.current) {
-      resultRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      resultRef.current.focus({ preventScroll: true });
+      resultRef.current.scrollIntoView({ block: "start" });
     }
   }, [result]);
+
+  // On a phone the missing field is usually off screen, so go to it.
+  useEffect(() => {
+    if (attempt > 0) {
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    }
+  }, [attempt]);
 
   function set(key: keyof FieldReport, value: string) {
     setValues((v) => ({ ...v, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined }));
+  }
+
+  /** Everything a field's control shares: name, value, limit and error wiring. */
+  function control(key: keyof FieldReport, height = "") {
+    return {
+      id: key,
+      className: `${inputClass} ${height}`.trim(),
+      maxLength: key in FIELD_LIMITS ? FIELD_LIMITS[key as keyof typeof FIELD_LIMITS] : undefined,
+      value: values[key],
+      "aria-invalid": errors[key] ? true : undefined,
+      "aria-describedby": errors[key] ? `${key}-error` : undefined,
+      onChange: (
+        e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+      ) => set(key, e.target.value),
+    };
   }
 
   function loadSample() {
@@ -92,6 +128,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
         next[key] ??= issue.message;
       }
       setErrors(next);
+      setAttempt((n) => n + 1);
       return;
     }
 
@@ -124,7 +161,7 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
 
   return (
     <div className="space-y-10">
-      <form onSubmit={submit} noValidate className="print-hidden">
+      <form ref={formRef} onSubmit={submit} noValidate className="print-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-lg font-semibold text-bright">Field Report</h2>
           <button
@@ -138,59 +175,49 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
         </div>
 
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <Field label="Company Name" error={errors.companyName}>
+          <Field id="companyName" label="Company Name" error={errors.companyName}>
             <input
-              className={inputClass}
-              maxLength={FIELD_LIMITS.companyName}
-              value={values.companyName}
-              onChange={(e) => set("companyName", e.target.value)}
+              {...control("companyName")}
               placeholder="Windward Electric Co."
             />
           </Field>
-          <Field label="Project Name" error={errors.projectName}>
+          <Field id="projectName" label="Project Name" error={errors.projectName}>
             <input
-              className={inputClass}
-              maxLength={FIELD_LIMITS.projectName}
-              value={values.projectName}
-              onChange={(e) => set("projectName", e.target.value)}
+              {...control("projectName")}
               placeholder="Midtown Office Renovation"
             />
           </Field>
-          <Field label="Submitted By" error={errors.submittedBy}>
+          <Field id="submittedBy" label="Submitted By" error={errors.submittedBy}>
             <input
-              className={inputClass}
-              maxLength={FIELD_LIMITS.submittedBy}
-              value={values.submittedBy}
-              onChange={(e) => set("submittedBy", e.target.value)}
+              {...control("submittedBy")}
               placeholder="Name, role"
             />
           </Field>
-          <Field label="Project Manager Email" error={errors.pmEmail}>
+          <Field id="requestedBy" label="Who Asked for It" error={errors.requestedBy}>
+            <input {...control("requestedBy")} placeholder="Name, role, company" />
+          </Field>
+          <Field id="requestedOn" label="Date They Asked (optional)" error={errors.requestedOn}>
+            <input type="date" {...control("requestedOn")} />
+          </Field>
+          <Field id="pmEmail" label="Project Manager Email (optional)" error={errors.pmEmail}>
             <input
               type="email"
-              className={inputClass}
-              maxLength={FIELD_LIMITS.pmEmail}
-              value={values.pmEmail}
-              onChange={(e) => set("pmEmail", e.target.value)}
+              {...control("pmEmail")}
               placeholder="pm@yourcompany.com"
             />
           </Field>
-          <Field label="Trade" error={errors.trade}>
+          <Field id="trade" label="Trade" error={errors.trade}>
             <select
-              className={inputClass}
-              value={values.trade}
-              onChange={(e) => set("trade", e.target.value)}
+              {...control("trade")}
             >
               {TRADES.map((t) => (
                 <option key={t}>{t}</option>
               ))}
             </select>
           </Field>
-          <Field label="Change Type" error={errors.changeType}>
+          <Field id="changeType" label="Change Type" error={errors.changeType}>
             <select
-              className={inputClass}
-              value={values.changeType}
-              onChange={(e) => set("changeType", e.target.value)}
+              {...control("changeType")}
             >
               {CHANGE_TYPES.map((t) => (
                 <option key={t}>{t}</option>
@@ -200,62 +227,45 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
         </div>
 
         <div className="mt-5 space-y-5">
-          <Field label="Description of Changed Condition" error={errors.description}>
+          <Field id="description" label="Description of Changed Condition" error={errors.description}>
             <textarea
-              className={`${inputClass} min-h-24`}
-              maxLength={FIELD_LIMITS.description}
-              value={values.description}
-              onChange={(e) => set("description", e.target.value)}
-              placeholder="What changed, who directed it, and which drawings it affects."
+              {...control("description", "min-h-24")}
+              placeholder="What changed, and which drawings it affects."
             />
           </Field>
           <div className="grid gap-5 sm:grid-cols-3">
-            <Field label="Labor Impact" error={errors.laborImpact}>
+            <Field id="laborImpact" label="Labor Impact" error={errors.laborImpact}>
               <textarea
-                className={`${inputClass} min-h-20`}
-                maxLength={FIELD_LIMITS.laborImpact}
-                value={values.laborImpact}
-                onChange={(e) => set("laborImpact", e.target.value)}
+                {...control("laborImpact", "min-h-20")}
                 placeholder="Crew size and hours."
               />
             </Field>
-            <Field label="Material Impact" error={errors.materialImpact}>
+            <Field id="materialImpact" label="Material Impact" error={errors.materialImpact}>
               <textarea
-                className={`${inputClass} min-h-20`}
-                maxLength={FIELD_LIMITS.materialImpact}
-                value={values.materialImpact}
-                onChange={(e) => set("materialImpact", e.target.value)}
+                {...control("materialImpact", "min-h-20")}
                 placeholder="Material, equipment, rentals."
               />
             </Field>
-            <Field label="Schedule Impact" error={errors.scheduleImpact}>
+            <Field id="scheduleImpact" label="Schedule Impact" error={errors.scheduleImpact}>
               <textarea
-                className={`${inputClass} min-h-20`}
-                maxLength={FIELD_LIMITS.scheduleImpact}
-                value={values.scheduleImpact}
-                onChange={(e) => set("scheduleImpact", e.target.value)}
+                {...control("scheduleImpact", "min-h-20")}
                 placeholder="Days added, sequencing holds."
               />
             </Field>
           </div>
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Urgency" error={errors.urgency}>
+            <Field id="urgency" label="Urgency" error={errors.urgency}>
               <select
-                className={inputClass}
-                value={values.urgency}
-                onChange={(e) => set("urgency", e.target.value)}
+                {...control("urgency")}
               >
                 {URGENCIES.map((u) => (
                   <option key={u}>{u}</option>
                 ))}
               </select>
             </Field>
-            <Field label="Requested Next Step" error={errors.requestedNextStep}>
+            <Field id="requestedNextStep" label="Requested Next Step" error={errors.requestedNextStep}>
               <input
-                className={inputClass}
-                maxLength={FIELD_LIMITS.requestedNextStep}
-                value={values.requestedNextStep}
-                onChange={(e) => set("requestedNextStep", e.target.value)}
+                {...control("requestedNextStep")}
                 placeholder="Issue change order before close-in."
               />
             </Field>
@@ -298,7 +308,13 @@ export function DemoForm({ initialSample }: { initialSample: boolean }) {
       ) : null}
 
       {result ? (
-        <div ref={resultRef} className="scroll-mt-24">
+        <div
+          ref={resultRef}
+          tabIndex={-1}
+          role="region"
+          aria-label="Your change request"
+          className="scroll-mt-24 focus:outline-none"
+        >
           <div className="print-hidden mb-4 flex flex-wrap items-center justify-between gap-3">
             {result.limited ? (
               <p className="text-sm text-fog">
