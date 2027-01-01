@@ -57,7 +57,7 @@ export function JobForm({
   );
 
   return (
-    <form onSubmit={onSubmit} method="post" noValidate className="max-w-xl space-y-5">
+    <form onSubmit={onSubmit} method="post" noValidate autoComplete="off" className="max-w-xl space-y-5">
       {field("name", "Job name", <input {...wiring("name")} defaultValue={job?.name} maxLength={120} autoComplete="off" />)}
       {gcs.length
         ? field(

@@ -43,6 +43,12 @@ Someone asking from two or more networks can use up an address's day. Anyone alr
 The daily limits are silent on screen, because saying more would show which addresses have access. Each logs a
 line that starts `sign-in:`.
 
+## Who has access
+
+Anyone in an office can add or remove the others, except the last person. The owner can remove anyone from
+`/owner`, the last person too. A removal takes effect on the next page or button: the session may live on, but it
+opens nothing. A crew link is not tied to a person, so replace it if the one who left had it.
+
 ## Links and drafts
 
 | Limit | Value |

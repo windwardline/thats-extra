@@ -128,6 +128,13 @@ describe("office pages", () => {
     }
   });
 
+  // A browser that puts old text back after a reload would undo the change the reload was for.
+  it("asks the browser not to refill a correction after a reload", async () => {
+    const forms = renderToStaticMarkup(await EditJobPage(at_(ours.jobId))).match(/<form[^>]*>/g)!.filter((f) => f.includes("noValidate"));
+    expect(forms).toHaveLength(2);
+    for (const tag of forms) expect(tag).toContain('autoComplete="off"');
+  });
+
   it("sends an owner to the owner page and a stranger to sign in", async () => {
     for (const [email, address] of [[OWNER, "/owner"], [null, "/signin"], ["x@x.com", "/signin"]] as const) {
       at.email = email;
