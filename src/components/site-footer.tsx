@@ -15,7 +15,7 @@ export function SiteFooter() {
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-fog">
             For electrical and HVAC subcontractors. Designed and built by{" "}
             <a href="https://windwardline.com" className="text-bright underline underline-offset-2">
-              Michael Peacock
+              Windward Line
             </a>
             .
           </p>

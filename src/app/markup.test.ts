@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { OrderDocument } from "@/components/order-document";
+import { SiteFooter } from "@/components/site-footer";
 
 const src = join(process.cwd(), "src");
 const sources = readdirSync(src, { recursive: true, encoding: "utf8" })
@@ -39,4 +40,9 @@ it("prints no change order heading at the foot of a page, away from its text", (
   const headings = html.match(/<h[23][^>]*>/g) ?? [];
   expect(headings).toHaveLength(6);
   for (const heading of headings) expect(heading).toContain("break-after-avoid");
+});
+
+it("credits Windward Line in the footer, and no one by name", () => {
+  const words = renderToStaticMarkup(createElement(SiteFooter)).replace(/<[^>]*>/g, "");
+  expect(words).toContain("Designed and built by Windward Line.");
 });
