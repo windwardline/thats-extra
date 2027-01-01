@@ -23,14 +23,6 @@ const EMAIL = `
   </td></tr>
 </table>`.trim();
 
-const SITE = "https://thats-extra.windwardline.com";
-
-// Gmail groups emails with one subject and folds repeated text, which hid the
-// button. Each subject ends in the reference sendLink puts on its return address.
-// Never use the token or its hash here: four characters give most of the code away.
-const REF_AT = `${SITE}/?ref=`.length;
-const SUBJECT = `Your That's Extra sign-in link{{ if eq (len .RedirectTo) ${REF_AT + 4} }} ({{ slice .RedirectTo ${REF_AT} }}){{ end }}`;
-
 /** Always the whole mail block: Supabase clears the parts a change leaves out. */
 export function authSettings(mailKey) {
   return {
@@ -39,7 +31,7 @@ export function authSettings(mailKey) {
     external_anonymous_users_enabled: false,
     external_phone_enabled: false,
     // The same address as SITE_URL in src/lib/site.ts. A test compares them.
-    site_url: SITE,
+    site_url: "https://thats-extra.windwardline.com",
     uri_allow_list: "",
     mailer_otp_exp: 900,
     smtp_host: "smtp.resend.com",
@@ -52,7 +44,7 @@ export function authSettings(mailKey) {
     // second request that the page has just said was sent.
     smtp_max_frequency: 5,
     rate_limit_email_sent: 30,
-    mailer_subjects_magic_link: SUBJECT,
+    mailer_subjects_magic_link: "Your That's Extra sign-in link",
     mailer_templates_magic_link_content: EMAIL,
   };
 }
