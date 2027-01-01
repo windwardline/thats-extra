@@ -11,10 +11,10 @@ import { addBilling, exportRows, listBilling, strikeBilling, summarizeJobs, tota
 import { getChangeOrder, isOutOfDate, saveChangeOrder } from "@/lib/office/change-orders";
 import { createCompany, setSuspended } from "@/lib/office/companies";
 import { toCsv } from "@/lib/office/export";
-import { getExtra, logExtra, makeCrewLink, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
+import { getExtra, listExtras, logExtra, makeCrewLink, markNotice, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
 import { describe as describeLine } from "@/lib/office/history";
 import { addGc } from "@/lib/office/gcs";
-import { addJob, setJobClosed } from "@/lib/office/jobs";
+import { addJob, setJobClosed, updateJob } from "@/lib/office/jobs";
 import { inviteFromOwner } from "@/lib/office/people";
 import type { OfficeActor, OwnerActor, Result } from "@/lib/office/result";
 
@@ -316,7 +316,7 @@ describe("billing", () => {
     expect(totals(entries)).toEqual(money);
     expect(billingStatus(entries)).toBe("paid");
     // The job list adds up in the database, and has to agree.
-    expect(await summarizeJobs(t.app, actor)).toEqual([{ jobId: one.id, notSent: 1, waiting: 0, confirmed: 0, disputed: 0, ...money }]);
+    expect(await summarizeJobs(t.app, actor)).toEqual([{ jobId: one.id, notSent: 1, waiting: 0, confirmed: 0, disputed: 0, voided: 0, ...money }]);
 
     must(await strikeBilling(t.app, actor, extra.id, last));
     const after = await listBilling(t.app, actor, extra.id);
@@ -334,6 +334,35 @@ describe("billing", () => {
     expect(csv).toContain(`"'=HYPERLINK(""http://x""),\n""hi"""`);
     expect(csv).toContain("submitted,1250.50,,");
     expect(csv).toContain("not sent");
+  });
+});
+
+describe("written notice", () => {
+  it("is marked on the job's own day, once, and can be taken back", async () => {
+    const { actor, job } = await company();
+    const one = await job("One");
+    must(await updateJob(t.app, actor, one.id, { name: one.name, gcId: one.gcId, trade: one.trade, timeZone: one.timeZone, noticeDays: 7 }));
+    const { id } = must(await logExtra(t.app, actor, one.id, randomUUID(), lights));
+    expect((await listExtras(t.app, actor, one.id))[0]).toMatchObject({ noticeDays: 7, noticeSentOn: null, job: "One", priced: null });
+
+    // 3 AM in London is still the evening before in New York.
+    const late = new Date("2027-01-06T03:00:00Z");
+    expect(must(await markNotice(t.app, actor, id, true, late)).noticeSentOn).toBe("2027-01-05");
+    expect(must(await markNotice(t.app, actor, id, true, later(20))).noticeSentOn).toBe("2027-01-05");
+    expect((await kinds(actor, id)).filter((k) => k === "notice_sent")).toHaveLength(1);
+    expect(describeLine((await getExtra(t.app, actor, id))!.history.at(-1)!)).toBe("Marked notice as sent, Jan 5, 2027");
+    expect(toCsv(await exportRows(t.app, actor))).toContain("2027-01-05");
+
+    expect(must(await markNotice(t.app, actor, id, false, late)).noticeSentOn).toBeNull();
+    expect((await kinds(actor, id)).at(-1)).toBe("notice_cleared");
+  });
+
+  it("refuses a number of days no contract would have", async () => {
+    const { actor, job } = await company();
+    const { name, gcId, trade, timeZone, id } = await job("One");
+    for (const noticeDays of [0, 121, 2.5]) {
+      expect(await updateJob(t.app, actor, id, { name, gcId, trade, timeZone, noticeDays })).toEqual({ ok: false, reason: "invalid" });
+    }
   });
 });
 

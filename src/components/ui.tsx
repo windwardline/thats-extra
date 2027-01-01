@@ -11,6 +11,13 @@ export function Container({
   return <div className={`mx-auto w-full max-w-6xl px-6 ${className}`}>{children}</div>;
 }
 
+/** The first stop for a keyboard: past the menu, to the page. */
+export const SkipLink = () => (
+  <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-amber-fill focus:px-4 focus:py-3 focus:font-semibold focus:text-on-amber">
+    Skip to the page
+  </a>
+);
+
 /**
  * Single source of truth for button treatments — consumed by the Link-based
  * Button below and by real <button> elements (form submit, print, etc.).

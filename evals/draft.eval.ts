@@ -58,6 +58,7 @@ describe("change order wording", () => {
     const text = `${title}\n${scope}`;
     expect(facts.filter((f) => !f.test(text)).map(String), "missing facts").toEqual([]);
     expect(title.split(/\s+/).length).toBeLessThanOrEqual(12);
+    expect(scope, "opens with the work").not.toMatch(/^(the|this|our|a|an|we)\b/i);
     if (never) expect(text).not.toMatch(never);
   });
 });

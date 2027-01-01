@@ -32,6 +32,10 @@ export function describe({ kind, detail }: Pick<HistoryLine, "kind" | "detail">)
       return `Crossed out: ${entry()}`;
     case "change_order_saved":
       return "Saved the change order";
+    case "notice_sent":
+      return `Marked notice as sent, ${formatDay(text(detail.on))}`;
+    case "notice_cleared":
+      return "Took back the notice mark";
     default:
       return "Changed the record";
   }

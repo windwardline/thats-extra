@@ -24,6 +24,8 @@ export type Extra = ExtraInput & {
   answeredName: string | null;
   answer: "confirmed" | "disputed" | null;
   reason: string | null;
+  /** The day written notice went to the GC, as YYYY-MM-DD. */
+  noticeSentOn: string | null;
 };
 
 export const LIMITS = { request: 1_000, location: 160, labor: 500, material: 500, reason: 500 } as const;

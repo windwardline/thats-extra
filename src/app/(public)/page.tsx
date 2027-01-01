@@ -71,7 +71,7 @@ export default function Home() {
             </p>
             <p>
               The work was real and so was the ask. What’s missing is one line, from the person who asked, on the day they
-              asked. That’s the only thing this does, and it does it while they’re still standing there.
+              asked.
             </p>
           </div>
         </Container>
@@ -87,7 +87,7 @@ export default function Home() {
             <div>
               <h3 className="font-display text-2xl font-bold text-bright">Pink is the foreman’s</h3>
               <p className="mb-5 mt-1 text-base leading-relaxed text-bright">
-                A link on their phone. What, who and where, in about the time it takes to argue about it.
+                A link on their phone. They write what was asked, who asked and where, before the work starts.
               </p>
               <Sheet copy="field">
                 <dl className="space-y-2.5">
@@ -115,7 +115,7 @@ export default function Home() {
             <div className="lg:mt-28">
               <h3 className="font-display text-2xl font-bold text-bright">White is the office’s</h3>
               <p className="mb-5 mt-1 text-base leading-relaxed text-bright">
-                A change order ready to price, and a running count of what’s sent, approved and paid.
+                A change order ready to price, and a list of what still needs billing.
               </p>
               <Sheet>
                 <p className="font-display text-xl font-bold leading-tight">Relocate 12 light fixtures, level 3</p>
@@ -133,7 +133,7 @@ export default function Home() {
 
       <section className="border-t border-line bg-surface">
         <Container className="py-11 sm:py-16 lg:py-24">
-          <h2 className={`${h2} max-w-[20ch]`}>What &ldquo;can you just&rdquo; costs you.</h2>
+          <h2 className={`${h2} max-w-[20ch]`}>What unbilled extras cost you</h2>
           <p className="mb-10 mt-4 max-w-prose text-base leading-relaxed sm:text-lg sm:leading-relaxed text-bright">
             Put in your own numbers. It’s only multiplication, and we don’t keep it.
           </p>
@@ -143,7 +143,7 @@ export default function Home() {
 
       <section className="border-t border-line">
         <Container className="grid gap-x-14 gap-y-8 py-16 lg:grid-cols-[1fr_1fr] lg:py-24">
-          <h2 className={`${h2} max-w-[14ch]`}>A yes is not a signature.</h2>
+          <h2 className={`${h2} max-w-[16ch]`}>What a yes means, and what it doesn’t</h2>
           <div className="space-y-5 text-base leading-relaxed sm:text-lg sm:leading-relaxed text-bright">
             <p>
               A confirmation says who asked for the work, what they asked for, and when they said so. It doesn’t approve a
@@ -151,8 +151,8 @@ export default function Home() {
               press the button.
             </p>
             <p>
-              Your contract may still want written notice by a certain day. Send it. Now it has the superintendent’s own
-              answer attached.
+              Many subcontracts also want written notice within a set number of days. Put that number on the job, and every
+              extra shows the day its notice is due.
             </p>
           </div>
         </Container>
@@ -161,7 +161,7 @@ export default function Home() {
       <section className="border-t border-line bg-canary text-on-amber">
         <Container className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-12 lg:py-16">
           <h2 className="max-w-[22ch] font-display text-3xl font-bold leading-tight sm:text-4xl">
-            Somebody is about to say &ldquo;while you’re here.&rdquo;
+            Follow one extra from the ask to the change order.
           </h2>
           <Button href="/demo">Try the demo</Button>
         </Container>

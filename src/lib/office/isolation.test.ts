@@ -130,6 +130,7 @@ const cases: Record<string, () => Promise<void>> = {
   },
   listExtras: async () => {
     expect(await extras.listExtras(t.app, a.actor, b.job.id)).toEqual([]);
+    expect((await extras.listExtras(t.app, a.actor)).map((e) => e.id)).toEqual([a.extra.id]);
   },
   getExtra: async () => {
     expect(await extras.getExtra(t.app, a.actor, b.extra.id)).toBeNull();
@@ -149,6 +150,9 @@ const cases: Record<string, () => Promise<void>> = {
   },
   voidExtra: async () => {
     expect(await extras.voidExtra(t.app, a.actor, b.extra.id, "Because")).toEqual(refused);
+  },
+  markNotice: async () => {
+    expect(await extras.markNotice(t.app, a.actor, b.extra.id, true, new Date())).toEqual(refused);
   },
   crewLinkSince: async () => {
     expect(await extras.crewLinkSince(t.app, a.actor, b.job.id)).toBeNull();

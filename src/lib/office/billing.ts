@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { asCompany, isId } from "@/lib/db/scope";
 import type { Db } from "@/lib/db/types";
-import { lockExtra } from "@/lib/extras/extras";
+import { lockExtra, type Status } from "@/lib/extras/extras";
 import { addEvent } from "@/lib/office/events";
 import { officeWrite, ok, refuse, type OfficeActor, type Result } from "@/lib/office/result";
 
@@ -109,7 +109,7 @@ export const billingStatus = (entries: BillingEntry[]): BillingKind | "not_bille
   entries.findLast((e) => !e.struck)?.kind ?? "not_billed";
 
 /** What counts for each extra: the latest submitted and approved, and all of what was paid. */
-const MONEY = `with money as (
+export const MONEY = `with money as (
          select extra_id as id,
                 (array_agg(kind order by dated desc, created_at desc))[1] as billing,
                 (array_agg(amount_cents order by dated desc, created_at desc) filter (where kind = 'submitted'))[1] as submitted,
@@ -124,9 +124,10 @@ export type JobSummary = Money & {
   waiting: number;
   confirmed: number;
   disputed: number;
+  voided: number;
 };
 
-/** Counts and dollars for every job. Voided extras are left out. */
+/** Counts and dollars for every job. Voided extras are counted apart and left out of the dollars. */
 export function summarizeJobs(db: Db, actor: OfficeActor): Promise<JobSummary[]> {
   return asCompany(db, actor.companyId, (tx) =>
     tx.query<JobSummary>(
@@ -136,11 +137,12 @@ export function summarizeJobs(db: Db, actor: OfficeActor): Promise<JobSummary[]>
               (count(*) filter (where e.status = 'waiting'))::int as waiting,
               (count(*) filter (where e.status = 'confirmed'))::int as confirmed,
               (count(*) filter (where e.status = 'disputed'))::int as disputed,
+              (count(*) filter (where e.status = 'void'))::int as voided,
               coalesce(sum(m.submitted), 0)::float8 as submitted,
               coalesce(sum(m.approved), 0)::float8 as approved,
               coalesce(sum(m.paid), 0)::float8 as paid
-         from extras e left join money m on m.id = e.id
-        where e.company_id = $1 and e.status <> 'void'
+         from extras e left join money m on m.id = e.id and e.status <> 'void'
+        where e.company_id = $1
         group by e.job_id order by e.job_id`,
       [actor.companyId],
     ),
@@ -151,13 +153,15 @@ export type ExportRow = {
   job: string;
   gc: string;
   number: number;
-  status: string;
+  status: Status;
   request: string;
   askedBy: string;
   location: string;
   loggedBy: string;
   loggedAt: Date;
   timeZone: string;
+  noticeDays: number | null;
+  noticeSentOn: string | null;
   answeredBy: string | null;
   answeredAt: Date | null;
   labor: string;
@@ -175,6 +179,7 @@ export function exportRows(db: Db, actor: OfficeActor): Promise<ExportRow[]> {
       `${MONEY}
        select j.name as job, g.name as gc, e.number, e.status, e.request, e.asked_by as "askedBy", e.location,
               e.logged_by as "loggedBy", e.created_at as "loggedAt", j.time_zone as "timeZone",
+              j.notice_days as "noticeDays", e.notice_sent_on::text as "noticeSentOn",
               c.answered_name as "answeredBy", c.answered_at as "answeredAt", e.labor, e.material,
               m.billing, m.submitted::float8 as submitted, m.approved::float8 as approved, m.paid::float8 as paid
          from extras e

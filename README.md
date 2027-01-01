@@ -13,7 +13,8 @@ everyone is still standing there.
 2. **The superintendent** gets a text from the foreman's own phone, with a link to one page, and
    answers "Yes, I asked for this" or "That's not right."
 3. **The office** gets a change order with that answer printed from the record, sets the price, and
-   tracks what was submitted, approved and paid.
+   tracks what was submitted, approved and paid. Its job list leads with what needs doing next, and with
+   the day written notice is due where the contract sets one.
 
 Only the office has an account. A confirmation records who asked for the work. It does not approve a
 price or change a contract, and the page says so above the button.

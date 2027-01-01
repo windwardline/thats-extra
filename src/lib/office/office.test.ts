@@ -216,7 +216,7 @@ describe("GCs and jobs", () => {
     const { actor, input } = await office();
     const id = randomUUID();
     const first = must(await addJob(t.app, actor, id, input));
-    expect(first).toEqual({ ...input, id, gcName: "Harbor Builders", closed: false });
+    expect(first).toEqual({ ...input, id, gcName: "Harbor Builders", noticeDays: null, closed: false });
     expect(must(await addJob(t.app, actor, id, input))).toEqual(first);
     expect(await listJobs(t.app, actor)).toHaveLength(1);
     expect((await events(actor.companyId)).filter((e) => e.kind === "job_added")).toHaveLength(1);

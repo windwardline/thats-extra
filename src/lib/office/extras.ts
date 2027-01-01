@@ -1,6 +1,7 @@
 import { asCompany, isId } from "@/lib/db/scope";
 import type { Db, Tx } from "@/lib/db/types";
 import {
+  extrasOfCompany,
   extrasOfJob,
   findExtra,
   insertExtra,
@@ -15,7 +16,9 @@ import {
   type NotesInput,
   type RequestInput,
 } from "@/lib/extras/extras";
+import type { Work } from "@/lib/extras/next-step";
 import { fingerprint, newToken } from "@/lib/extras/links";
+import { MONEY } from "@/lib/office/billing";
 import { addEvent, type EventKind } from "@/lib/office/events";
 import { officeWrite, ok, refuse, type OfficeActor, type Refusal, type Result } from "@/lib/office/result";
 
@@ -38,9 +41,30 @@ export type AnswerRecord = {
   browser: string;
 };
 
-export async function listExtras(db: Db, actor: OfficeActor, jobId: string): Promise<Extra[]> {
-  if (!isId(jobId)) return [];
-  return asCompany(db, actor.companyId, (tx) => extrasOfJob(tx, actor.companyId, jobId));
+/** An extra with its job and its money, as the office's lists show it. */
+export type OfficeExtra = Extra &
+  Work & { job: string; submitted: number | null; approved: number | null; paid: number | null };
+
+/** The extras of one job, or of every job the company has. */
+export async function listExtras(db: Db, actor: OfficeActor, jobId?: string): Promise<OfficeExtra[]> {
+  if (jobId !== undefined && !isId(jobId)) return [];
+  return asCompany(db, actor.companyId, async (tx) => {
+    const extras = jobId ? await extrasOfJob(tx, actor.companyId, jobId) : await extrasOfCompany(tx, actor.companyId);
+    const about = await tx.query<Omit<OfficeExtra, keyof Extra> & { id: string }>(
+      `${MONEY}
+       select e.id, j.name as job, j.time_zone as "timeZone", j.notice_days as "noticeDays",
+              o.amount_cents::float8 as priced, m.billing,
+              m.submitted::float8 as submitted, m.approved::float8 as approved, m.paid::float8 as paid
+         from extras e
+         join jobs j on j.company_id = e.company_id and j.id = e.job_id
+         left join change_orders o on o.company_id = e.company_id and o.extra_id = e.id
+         left join money m on m.id = e.id
+        where e.company_id = $1`,
+      [actor.companyId],
+    );
+    const byId = new Map(about.map((row) => [row.id, row]));
+    return extras.map((extra) => ({ ...extra, ...byId.get(extra.id)! }));
+  });
 }
 
 export function getExtra(
@@ -156,6 +180,21 @@ export async function voidExtra(db: Db, actor: OfficeActor, id: string, why: str
       reason.data,
     ]);
     return { reason: reason.data };
+  });
+}
+
+/** Records that written notice went to the GC today, or takes that back. */
+export function markNotice(db: Db, actor: OfficeActor, id: string, sent: boolean, now: Date): Promise<Result<Extra>> {
+  return change(db, actor, id, sent ? "notice_sent" : "notice_cleared", async (tx, before) => {
+    if (!!before.noticeSentOn === sent) return null;
+    const [row] = await tx.query<{ day: string | null }>(
+      `update extras e set notice_sent_on = case when $3 then ($4::timestamptz at time zone j.time_zone)::date end
+         from jobs j
+        where e.company_id = $1 and e.id = $2 and j.company_id = e.company_id and j.id = e.job_id
+        returning e.notice_sent_on::text as day`,
+      [actor.companyId, id, sent, now],
+    );
+    return sent ? { on: row.day } : { was: before.noticeSentOn };
   });
 }
 

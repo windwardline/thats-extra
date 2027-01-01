@@ -14,7 +14,7 @@ const STEPS: { who: string; paper: string; title: string; body: ReactNode }[] = 
     who: "Office",
     paper: "",
     title: "Set up the job once",
-    body: "Name the job and the GC. You get one link for that job. Text it to your foreman, or have them scan it. It works until you replace it or close the job.",
+    body: "Name the job and the GC, and the days your contract gives you for written notice. You get one link for that job. Text it to your foreman, or have them scan it. It works until you replace it or close the job.",
   },
   {
     who: "Foreman",
@@ -49,7 +49,11 @@ const QUESTIONS: [string, ReactNode][] = [
   ],
   [
     "What if they never answer?",
-    "It stays on your list as waiting, with the day you sent it and whether the link has been opened. Send it again whenever you like. You can print the change order either way, and it says they haven’t answered.",
+    "It stays on your list, with whether the link has been opened. After a day without a look, it moves to the top of your list. Make a new link whenever you like. You can print the change order either way, and it says they haven’t answered.",
+  ],
+  [
+    "Does this count as written notice?",
+    "That depends on your contract, so send the notice it asks for. Enter the number of days it allows on the job. Each extra then shows the day notice is due, and comes to the top of your list three days before. Mark it sent and the date goes in the history.",
   ],
   [
     "What if they say it’s not right?",
@@ -79,7 +83,7 @@ export default function HowItWorksPage() {
       <Container className="py-10 lg:py-20">
         <SectionHeading
           as="h1"
-          title="Three people, one ticket."
+          title="How it works"
           lede="Only the office has an account. The foreman and the superintendent each get a link."
         />
         <ol className="mt-10 max-w-4xl lg:mt-14">

@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useRef, useState, useTransition, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type SubmitEvent } from "react";
 import { NO_CONNECTION, type FormState } from "@/lib/forms";
 
 /**
@@ -26,6 +26,24 @@ export async function saveOnce<T>(save: () => Promise<T>, lost: string = NO_CONN
 }
 
 /**
+ * A saved change can take its own button off the page. Set the ref once it has
+ * saved, and focus goes to the page's heading, not the top of the document.
+ */
+export function useFocusHome() {
+  const saved = useRef(false);
+  useEffect(() => {
+    return () => {
+      // Read on the way out, when it says whether this is what took the button away.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      if (saved.current && document.activeElement === document.body) {
+        document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+  return saved;
+}
+
+/**
  * Sends a form without React's own form reset, which would empty it after a
  * failed save. It is emptied here, and only once the save worked.
  */
@@ -38,6 +56,7 @@ export function useSave<T extends object | null = FormState>(
   const [state, setState] = useState<T | { error: string; field?: string } | null>(null);
   const [pending, start] = useTransition();
   const id = useRef<string | null>(null);
+  const saved = useFocusHome();
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,6 +74,7 @@ export function useSave<T extends object | null = FormState>(
         target?.focus();
       } else {
         id.current = null;
+        saved.current = true;
         if (!keep) form.reset();
         onSaved?.(next as T);
       }

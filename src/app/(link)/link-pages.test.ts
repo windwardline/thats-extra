@@ -130,7 +130,7 @@ describe("link pages", () => {
     await send();
     const html = await show(CrewPage, crew);
     expect(html).toContain("Drop the duct");
-    expect(html).toContain("Waiting on Lena");
+    expect(html).toContain("Link made, not opened yet");
     expect(html).not.toContain("18 hours");
   });
 

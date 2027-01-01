@@ -45,6 +45,7 @@ body {
     --color-bright: #eef1f0;
     --color-amber: #f7b84e;
     --color-pen: #a9bdff;
+    --color-numbering: #ff9a8b;
   }
 }
 :root[data-theme='dark'] {
@@ -56,6 +57,7 @@ body {
   --color-bright: #eef1f0;
   --color-amber: #f7b84e;
   --color-pen: #a9bdff;
+  --color-numbering: #ff9a8b;
 }
 
 /* Paper stays paper after dark. */
@@ -68,6 +70,7 @@ body {
   --color-bright: #1a2225;
   --color-amber: #7a4803;
   --color-pen: #1d3d9c;
+  --color-numbering: #b02a1c;
   color: var(--color-bright);
   position: relative;
   border-radius: 3px;
@@ -135,6 +138,7 @@ body {
     --color-fog: #444444;
     --color-amber: #6b4304;
     --color-pen: #111111;
+    --color-numbering: #b02a1c;
   }
   .sheet { box-shadow: none; border-radius: 0; }
   .sheet-pad::before { display: none; }

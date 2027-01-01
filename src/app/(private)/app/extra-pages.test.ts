@@ -8,13 +8,14 @@ import CorrectPage from "@/app/(private)/app/extras/[id]/correct/page";
 import ExtraPage from "@/app/(private)/app/extras/[id]/page";
 import LogPage from "@/app/(private)/app/jobs/[id]/log/page";
 import JobPage from "@/app/(private)/app/jobs/[id]/page";
+import JobsPage from "@/app/(private)/app/page";
 import { createTestDb, type TestDb } from "@/lib/db/testing";
 import { answerConfirmation } from "@/lib/extras/confirm";
 import { createCompany, setSuspended } from "@/lib/office/companies";
 import { getChangeOrder } from "@/lib/office/change-orders";
 import { getExtra, logExtra, sendExtra } from "@/lib/office/extras";
 import { addGc } from "@/lib/office/gcs";
-import { addJob } from "@/lib/office/jobs";
+import { addJob, getJob, updateJob } from "@/lib/office/jobs";
 import { inviteFromOwner } from "@/lib/office/people";
 import type { OfficeActor, OwnerActor, Result } from "@/lib/office/result";
 
@@ -100,6 +101,7 @@ const calls = (o: Office): Record<string, () => Promise<unknown>> => ({
   correctRequest: () => actions.correctRequest(o.extraId, 1, form({ ...lights, request: "Other" } as never)),
   changeNotes: () => actions.changeNotes(o.extraId, form({ labor: "9 hours", material: "" })),
   voidWithReason: () => actions.voidWithReason(o.extraId, form({ reason: "Twice" })),
+  setNotice: () => actions.setNotice(o.extraId, true),
   addEntry: () => actions.addEntry(o.extraId, form({ kind: "submitted", amount: "10", dated: "2027-01-02", note: "" })),
   strikeEntry: () => actions.strikeEntry(o.extraId, randomUUID()),
   saveOrder: () => actions.saveOrder(o.extraId, { version: 1, status: "not_sent" }, form({ title: "T", scope: "S", amount: "" })),
@@ -162,7 +164,7 @@ describe("extras: the office's pages", () => {
     expect(at.set).toHaveBeenCalledWith(`te-sent-${ours.jobId}`, "1", expect.objectContaining({ httpOnly: true, secure: true, path: "/c" }));
     // It cannot be read back from the page afterwards.
     expect(await show(ExtraPage, ours.extraId)).not.toContain(answer.sent.link.split("/c/")[1]);
-    expect(await show(JobPage, ours.jobId)).toContain("Waiting on Sam since");
+    expect(await show(JobPage, ours.jobId)).toContain("Link made, not opened yet");
   });
 
   it("prints the answer from the record, and says so when there is none", async () => {
@@ -175,6 +177,33 @@ describe("extras: the office's pages", () => {
     expect(html).toContain("$1,850");
     expect(html).not.toContain("changed after this was saved");
     expect((await getChangeOrder(t.app, ours.actor, ours.extraId))!.cents).toBe(185_000);
+  });
+
+  it("shows the change order before it is saved, and holds printing until then", async () => {
+    const html = await show(OrderPage, ours.extraId);
+    expect(html).toContain("No title yet");
+    expect(html).toContain("Not saved yet");
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Print or save PDF/);
+  });
+
+  it("puts a dispute and its reason in front of the office", async () => {
+    const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, new Date()));
+    const no = { answer: "disputed" as const, name: "Samuel Ortiz", reason: "I said 10, not 12", ip: "x", browser: "x" };
+    must(await answerConfirmation(t.app, token, no, new Date()));
+    expect(await show(CorrectPage, ours.extraId)).toContain("I said 10, not 12");
+    const jobs = renderToStaticMarkup(await JobsPage());
+    expect(jobs).toContain("Needs you");
+    expect(jobs).toContain("Correct the request");
+  });
+
+  it("shows when notice is due until it is marked sent", async () => {
+    const { name, gcId, trade, timeZone } = (await getJob(t.app, ours.actor, ours.jobId))!;
+    must(await updateJob(t.app, ours.actor, ours.jobId, { name, gcId, trade, timeZone, noticeDays: 2 }));
+    expect(await show(ExtraPage, ours.extraId)).toMatch(/Notice due [A-Z]/);
+    expect(renderToStaticMarkup(await JobsPage())).toMatch(/Notice due [A-Z]/);
+    expect(await actions.setNotice(ours.extraId, true)).toBeNull();
+    expect(await show(ExtraPage, ours.extraId)).toContain("You marked written notice as sent on");
+    expect(renderToStaticMarkup(await JobsPage())).not.toContain("Notice due");
   });
 
   it("asks again for an amount it cannot read, and for what is missing", async () => {

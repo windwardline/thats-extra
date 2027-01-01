@@ -19,10 +19,16 @@ export default async function CorrectPage({ params }: { params: Promise<{ id: st
     <OfficeFrame viewer={viewer} title="Correct the request" back={{ href: `/app/extras/${extra.id}`, label: `extra ${extra.number}` }}>
       {viewer.suspended ? null : (
         <div className="max-w-xl">
+          {extra.status === "disputed" && extra.reason ? (
+            <blockquote className="mb-5">
+              <p className="break-words text-lg font-medium leading-snug text-pen">{extra.reason}</p>
+              <p className="mt-1 text-sm text-fog">What {extra.answeredName} said isn’t right</p>
+            </blockquote>
+          ) : null}
           <p className="mb-5 text-base leading-relaxed text-bright">
             {extra.status === "not_sent"
               ? "The old wording stays in the history."
-              : `This needs a new answer from ${extra.askedBy}, and any link already sent stops. The old wording and its answer stay in the history.`}
+              : `This needs a new answer from ${extra.askedBy}, and any earlier link stops. The old wording and its answer stay in the history.`}
           </p>
           <RecordForm
             action={correctRequest.bind(null, extra.id, extra.version)}

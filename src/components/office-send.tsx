@@ -10,16 +10,21 @@ import { LOST_LINK, type SendAnswer } from "@/lib/forms";
 export function OfficeSend({ make, again }: { make: () => Promise<SendAnswer>; again: boolean }) {
   const [answer, setAnswer] = useState<SendAnswer>(null);
   const [pending, start] = useTransition();
+  // Read when the button is pressed: by the time the link shows, `again` is true.
+  const [replaced, setReplaced] = useState(false);
   if (answer && "sent" in answer) {
     const { link, message, askedBy } = answer.sent;
-    return <SendPanel key={link} link={link} message={message} askedBy={askedBy} again={again} onDone={() => setAnswer(null)} />;
+    return <SendPanel key={link} link={link} message={message} askedBy={askedBy} again={replaced} onDone={() => setAnswer(null)} />;
   }
   return (
     <div>
       <button
         type="button"
         disabled={pending}
-        onClick={() => start(async () => setAnswer(await saveOnce(make, again ? LOST_LINK : undefined)))}
+        onClick={() => {
+          setReplaced(again);
+          start(async () => setAnswer(await saveOnce(make, again ? LOST_LINK : undefined)));
+        }}
         className={`${buttonPrimary} min-h-11 px-5 text-base font-semibold`}
       >
         {pending ? "Making it" : again ? "Make a new link" : "Get the confirmation link"}

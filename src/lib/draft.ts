@@ -33,7 +33,7 @@ const SYSTEM_PROMPT = `You write the description of work on a subcontractor’s 
 
 You get a field note as JSON. Return a JSON object with two string keys:
 - title: under 10 words. Names the work, like "Relocate 12 light fixtures, level 3". No company, project or person.
-- scope: 1 to 3 plain sentences saying what the work is and where, as the note gives it.
+- scope: 1 to 3 plain sentences saying what the work is and where, as the note gives it. Open with the verb, like "Relocate 12 light fixtures 6 ft". Never open with "The work involves", "This work" or "The contractor".
 
 Rules:
 - Use only facts in the note. Never add a quantity, size, date, price, cause, code reference, drawing number or schedule effect that is not there.

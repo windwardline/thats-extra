@@ -22,7 +22,9 @@ export type EventKind =
   | "extra_answered"
   | "billing_added"
   | "billing_struck"
-  | "change_order_saved";
+  | "change_order_saved"
+  | "notice_sent"
+  | "notice_cleared";
 
 /** Adds a line to the history, in the same transaction as the change itself. */
 export async function addEvent(
