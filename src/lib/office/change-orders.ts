@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { asCompany, isId } from "@/lib/db/scope";
-import type { Db } from "@/lib/db/types";
+import type { Db, Tx } from "@/lib/db/types";
 import { lockExtra, type Extra } from "@/lib/extras/extras";
 import { addEvent } from "@/lib/office/events";
 import { nameSchema } from "@/lib/office/names";
@@ -18,22 +18,27 @@ const orderSchema = z.object({
 const seenSchema = z.object({
   version: z.int().min(1),
   status: z.enum(["not_sent", "waiting", "confirmed", "disputed"]),
+  savedAt: z.int().nullable(),
 });
+/** What the page showed: the extra, and when the order on it was last saved. */
+export type Seen = { version: number; status: string; savedAt: number | null };
 export type OrderInput = z.infer<typeof orderSchema>;
 /** `version` and `status` are the extra's own when this was last saved. */
 export type ChangeOrder = OrderInput & { version: number; status: string; updatedAt: Date };
 
-export async function getChangeOrder(db: Db, actor: OfficeActor, extraId: string): Promise<ChangeOrder | null> {
-  if (!isId(extraId)) return null;
-  const [order] = await asCompany(db, actor.companyId, (tx) =>
-    tx.query<ChangeOrder>(
-      `select version, status, title, scope, labor, material, schedule, amount_cents::float8 as cents,
-              updated_at as "updatedAt"
-         from change_orders where company_id = $1 and extra_id = $2`,
-      [actor.companyId, extraId],
-    ),
+const findOrder = async (tx: Tx, actor: OfficeActor, extraId: string): Promise<ChangeOrder | null> => {
+  const [order] = await tx.query<ChangeOrder>(
+    `select version, status, title, scope, labor, material, schedule, amount_cents::float8 as cents,
+            updated_at as "updatedAt"
+       from change_orders where company_id = $1 and extra_id = $2`,
+    [actor.companyId, extraId],
   );
   return order ?? null;
+};
+
+export async function getChangeOrder(db: Db, actor: OfficeActor, extraId: string): Promise<ChangeOrder | null> {
+  if (!isId(extraId)) return null;
+  return asCompany(db, actor.companyId, (tx) => findOrder(tx, actor, extraId));
 }
 
 /**
@@ -44,12 +49,13 @@ export async function getChangeOrder(db: Db, actor: OfficeActor, extraId: string
 export const isOutOfDate = (order: ChangeOrder, extra: Extra): boolean =>
   order.version !== extra.version || (order.status !== extra.status && extra.status === "disputed");
 
+/** Refuses a save from a page that missed someone else's. A repeat of the last save is fine. */
 export async function saveChangeOrder(
   db: Db,
   actor: OfficeActor,
   extraId: string,
   /** The extra as the page showed it. Wording saved from an old page stays marked as old. */
-  seen: Pick<ChangeOrder, "version" | "status">,
+  seen: Seen,
   input: OrderInput,
 ): Promise<Result<null>> {
   const parsed = orderSchema.safeParse(input);
@@ -60,6 +66,12 @@ export async function saveChangeOrder(
     const extra = await lockExtra(tx, actor.companyId, extraId);
     if (!extra) return refuse("not_found");
     if (extra.status === "void") return refuse("void");
+    const before = await findOrder(tx, actor, extraId);
+    if ((before?.updatedAt.getTime() ?? null) !== from.data.savedAt) {
+      const now = { ...o, version: from.data.version, status: from.data.status };
+      const repeat = before && (Object.keys(now) as (keyof typeof now)[]).every((key) => before[key] === now[key]);
+      return repeat ? ok(null) : refuse("changed");
+    }
     await tx.query(
       `insert into change_orders (extra_id, company_id, version, status, title, scope, labor, material, schedule, amount_cents)
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)

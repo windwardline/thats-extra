@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { StatusMark } from "@/components/ticket";
-import type { Status } from "@/lib/extras/extras-shared";
 import { nextStep, standing, type Work } from "@/lib/extras/next-step";
 import { BILLING_LABELS, formatMoney } from "@/lib/format";
 
@@ -9,15 +8,12 @@ export type ListedExtra = Work & {
   number: number;
   request: string;
   job?: string;
-  status: Status;
-  submitted: number | null;
-  approved: number | null;
-  paid: number | null;
 };
 
-/** The one amount that matters now, and what it is. */
+/** The newest amount that counts, under its own name. */
 function money(e: ListedExtra): { amount: string; label: string } | null {
-  const cents = e.paid ?? e.approved ?? e.submitted ?? e.priced;
+  // A rejection has no amount of its own, so it shows the one turned down.
+  const cents = e.billing ? e[e.billing === "rejected" ? "submitted" : e.billing] : e.priced;
   if (cents === null || e.status === "void") return null;
   return { amount: formatMoney(cents), label: e.billing ? BILLING_LABELS[e.billing] : "Priced" };
 }
@@ -47,17 +43,16 @@ export function ExtraList({
               {String(extra.number).padStart(4, "0")}
             </span>
             <span className="min-w-0">
-              <span className={`block break-words text-base font-medium leading-snug text-bright ${extra.status === "void" ? "line-through" : ""}`}>
+              <span className={`line-clamp-3 break-words text-base font-medium leading-snug text-bright ${extra.status === "void" ? "line-through" : ""}`}>
                 {extra.request}
               </span>
               {showJob ? <span className="block break-words text-sm text-fog">{extra.job}</span> : null}
               <span className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <StatusMark status={extra.status} words={standing(extra, now)} />
-                {step ? (
-                  <span className={step.urgent ? "rounded-sm bg-amber-fill px-1.5 text-sm font-semibold text-on-amber" : "text-sm text-fog"}>
-                    {step.words}
-                  </span>
+                {step?.notice ? (
+                  <span className="rounded-sm bg-amber-fill px-1.5 text-sm font-semibold text-on-amber">{step.notice}</span>
                 ) : null}
+                {step?.words ? <span className="text-sm text-fog">{step.words}</span> : null}
               </span>
             </span>
             {cents ? (

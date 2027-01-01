@@ -15,7 +15,7 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
   const job = await getJob(getDb(), viewer, (await params).id);
   if (!job) notFound();
   return (
-    <OfficeFrame viewer={viewer} title="Correct details">
+    <OfficeFrame viewer={viewer} title="Correct details" back={{ href: `/app/jobs/${job.id}`, label: job.name }}>
       {viewer.suspended ? null : (
         <JobForm action={correctJob.bind(null, job.id)} gcs={await listGcs(getDb(), viewer)} button="Save" job={job} />
       )}

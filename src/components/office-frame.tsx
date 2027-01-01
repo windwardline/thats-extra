@@ -30,7 +30,7 @@ export function OfficeFrame({
       <Container className="flex-1 py-6 sm:py-8">
         <main id="main" tabIndex={-1} className={`outline-none ${wide ? "" : "max-w-3xl"}`}>
           {viewer.suspended ? (
-            <p className="mb-6 rounded border border-amber/50 bg-amber/10 px-4 py-3 text-sm leading-relaxed text-bright">
+            <p className="print-hidden mb-6 rounded border border-amber/50 bg-amber/10 px-4 py-3 text-sm leading-relaxed text-bright">
               {PAUSED}
             </p>
           ) : null}

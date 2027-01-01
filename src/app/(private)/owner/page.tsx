@@ -3,7 +3,7 @@ import { addCompany, inviteToCompany, pauseCompany } from "@/app/(private)/owner
 import { ActionButton } from "@/components/action-button";
 import { FieldForm } from "@/components/field-form";
 import { PrivateHeader } from "@/components/private-header";
-import { Badge, Card, Container } from "@/components/ui";
+import { Badge, Card, Container, SkipLink } from "@/components/ui";
 import { requireOwner } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { listCompanies } from "@/lib/office/companies";
@@ -15,9 +15,10 @@ export default async function OwnerPage() {
   const companies = await listCompanies(getDb(), owner);
   return (
     <>
+      <SkipLink />
       <PrivateHeader viewer={owner} />
       <Container className="flex-1 py-8">
-        <main className="max-w-3xl">
+        <main id="main" tabIndex={-1} className="max-w-3xl outline-none">
           <h1 tabIndex={-1} className="font-display text-2xl font-bold leading-tight text-bright">Companies</h1>
           <div className="mt-6">
             <FieldForm action={addCompany} name="name" label="Company name" button="Add company" maxLength={120} />

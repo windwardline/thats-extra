@@ -25,6 +25,8 @@ export async function saveOnce<T>(save: () => Promise<T>, lost: string = NO_CONN
   }
 }
 
+const focusHome = () => document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
+
 /**
  * A saved change can take its own button off the page. Set the ref once it has
  * saved, and focus goes to the page's heading, not the top of the document.
@@ -36,11 +38,26 @@ export function useFocusHome() {
       // Read on the way out, when it says whether this is what took the button away.
       // eslint-disable-next-line react-hooks/exhaustive-deps
       if (saved.current && document.activeElement === document.body) {
-        document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true });
+        focusHome();
       }
     };
   }, []);
   return saved;
+}
+
+/**
+ * A button that is off while it saves loses focus. Put the button in the ref
+ * and focus comes back to it, or to the page's heading if it has gone.
+ */
+export function useFocusBack(pending: boolean) {
+  const button = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (pending || !button.current) return;
+    if (document.activeElement === document.body) button.current.focus({ preventScroll: true });
+    if (document.activeElement === document.body) focusHome();
+    button.current = null;
+  }, [pending]);
+  return button;
 }
 
 /**
@@ -57,6 +74,7 @@ export function useSave<T extends object | null = FormState>(
   const [pending, start] = useTransition();
   const id = useRef<string | null>(null);
   const saved = useFocusHome();
+  const pressedRef = useFocusBack(pending);
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,6 +82,7 @@ export function useSave<T extends object | null = FormState>(
     const form = event.currentTarget;
     const data = new FormData(form);
     id.current = withId(id.current, data);
+    pressedRef.current = form.querySelector<HTMLElement>("button[type=submit]");
     start(async () => {
       const next = await saveOnce(() => save(data));
       setState(next);

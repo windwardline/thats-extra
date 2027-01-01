@@ -20,8 +20,7 @@ function read(): Choice {
   }
 }
 
-/** Day rate / night rate / prevailing — the prevailing rate is whatever
- *  the visitor's system charges. */
+/** Light, dark, or whatever the visitor's system is set to. */
 export function ThemeLamp() {
   const listeners = useRef(new Set<() => void>());
   const subscribe = useCallback((cb: () => void) => {

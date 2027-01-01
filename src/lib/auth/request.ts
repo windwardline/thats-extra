@@ -14,9 +14,11 @@ export type SignInAnswer = "sent" | "invalid" | "limited" | "unavailable";
 
 const QUARTER_HOUR = 15 * 60;
 const PER_VISITOR = { bucket: "signin-visitor", max: 10, windowSeconds: QUARTER_HOUR };
-// Counted per visitor, so a stranger cannot use up someone else's tries.
+// Counted per visitor, so one stranger cannot use up someone else's tries.
 const PER_ADDRESS = { bucket: "signin-address", max: 3, windowSeconds: QUARTER_HOUR };
 const PER_VISITOR_DAY = { bucket: "signin-visitor-sends", max: 10, windowSeconds: 24 * 60 * 60 };
+// These two protect inboxes and the mail allowance, so strangers on several
+// networks can use them up. People already signed in are not affected.
 const PER_RECIPIENT_DAY = { bucket: "signin-address-sends", max: 15, windowSeconds: 24 * 60 * 60 };
 // The mail account allows 100 a day across every app that uses it.
 const PER_DAY = { bucket: "signin-sends", max: 30, windowSeconds: 24 * 60 * 60 };

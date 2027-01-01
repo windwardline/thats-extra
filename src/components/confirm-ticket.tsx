@@ -15,7 +15,7 @@ export type GiveAnswer = (input: { answer: "confirmed" | "disputed"; name: strin
 
 const big = "min-h-14 w-full px-5 text-lg font-semibold";
 
-/** The one page a superintendent sees. Two taps, no account. */
+/** The one page a superintendent sees. A name, one of two buttons, no account. */
 export function ConfirmTicket({
   shown,
   receipt: given,
@@ -41,6 +41,8 @@ export function ConfirmTicket({
   const [pending, start] = useTransition();
   const name = useRef<HTMLInputElement>(null);
   const reason = useRef<HTMLTextAreaElement>(null);
+  const doubt = useRef<HTMLButtonElement>(null);
+  const wasDisputing = useRef(false);
   const [why, setWhy] = useState("");
   const answered = useRef<HTMLDivElement>(null);
   const opened = useRef(onOpened);
@@ -50,6 +52,8 @@ export function ConfirmTicket({
   }, []);
   useEffect(() => {
     if (disputing) reason.current?.focus();
+    else if (wasDisputing.current) doubt.current?.focus();
+    wasDisputing.current = disputing;
   }, [disputing]);
   useEffect(() => {
     if (receipt && !given) answered.current?.focus();
@@ -107,7 +111,6 @@ export function ConfirmTicket({
           <input
             ref={name}
             id="answer-name"
-            defaultValue={shown.askedBy}
             maxLength={120}
             autoComplete="name"
             aria-invalid={problem?.field === "name" || undefined}
@@ -160,6 +163,7 @@ export function ConfirmTicket({
                   {pending ? "Sending" : "Yes, I asked for this"}
                 </button>
                 <button
+                  ref={doubt}
                   type="button"
                   disabled={pending}
                   onClick={() => {

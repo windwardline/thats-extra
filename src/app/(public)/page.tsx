@@ -70,8 +70,7 @@ export default function Home() {
               approved it.
             </p>
             <p>
-              The work was real and so was the ask. What’s missing is one line, from the person who asked, on the day they
-              asked.
+              Nobody doubts the work got done. What’s missing is one line, from the person who asked, on the day they asked.
             </p>
           </div>
         </Container>
@@ -143,7 +142,7 @@ export default function Home() {
 
       <section className="border-t border-line">
         <Container className="grid gap-x-14 gap-y-8 py-16 lg:grid-cols-[1fr_1fr] lg:py-24">
-          <h2 className={`${h2} max-w-[16ch]`}>What a yes means, and what it doesn’t</h2>
+          <h2 className={`${h2} max-w-[16ch]`}>A yes is not an approval</h2>
           <div className="space-y-5 text-base leading-relaxed sm:text-lg sm:leading-relaxed text-bright">
             <p>
               A confirmation says who asked for the work, what they asked for, and when they said so. It doesn’t approve a

@@ -1,5 +1,5 @@
 import type { Extra } from "@/lib/extras/extras-shared";
-import { firstName } from "@/lib/format";
+import { firstName, formatMoney } from "@/lib/format";
 import type { BillingKind } from "@/lib/office/billing";
 
 // What to show about an extra, from its record and the time. Runs in the
@@ -16,6 +16,10 @@ export type Work = Pick<
   priced: number | null;
   /** The newest billing entry that counts. */
   billing: BillingKind | null;
+  submitted: number | null;
+  approved: number | null;
+  /** Everything paid so far. */
+  paid: number | null;
 };
 
 const DAY = 24 * 60 * 60 * 1_000;
@@ -27,9 +31,13 @@ const addDays = (day: string, days: number) => new Date(Date.parse(day) + days *
 const shortDay = (day: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(new Date(day));
 
-/** The last day for written notice, or null when none is owed. */
+/**
+ * The last day for written notice, or null when none is owed. Submitting a
+ * price does not end it: whether that counts as notice is for the contract.
+ */
 export function noticeDue(w: Pick<Work, "status" | "createdAt" | "timeZone" | "noticeDays" | "noticeSentOn" | "billing">): string | null {
-  if (!w.noticeDays || w.noticeSentOn || w.billing || w.status === "void") return null;
+  if (!w.noticeDays || w.noticeSentOn || w.status === "void") return null;
+  if (w.billing === "approved" || w.billing === "paid") return null;
   return addDays(dayIn(w.createdAt, w.timeZone), w.noticeDays);
 }
 
@@ -42,30 +50,39 @@ export function noticeWords(due: string, today: string): string {
 export const ranOut = (w: Pick<Work, "status" | "linkExpiresAt">, now: Date) =>
   w.status === "waiting" && !!w.linkExpiresAt && w.linkExpiresAt <= now;
 
-export type Step = { words: string; rank: number; urgent?: boolean };
+/** `notice` is set when a notice date is close or past. It stands beside the other work. */
+export type Step = { rank: number; words?: string; notice?: string };
 
 /** How many days ahead a notice date goes to the top. */
 const SOON = 3;
 
-/** The one thing the office should do next, or null when it is someone else's turn. */
+/** What the office should do next, or null when it is someone else's turn. The lowest rank comes first. */
 export function nextStep(w: Work, now: Date): Step | null {
   if (w.status === "void") return null;
   const today = dayIn(now, w.timeZone);
   const due = noticeDue(w);
-  if (due && due <= addDays(today, SOON)) {
-    return { words: noticeWords(due, today), rank: due < today ? 0 : 1, urgent: true };
-  }
+  const step = work(w, now);
+  if (!due || due > addDays(today, SOON)) return step;
+  return { ...step, notice: noticeWords(due, today), rank: due < today ? 0 : 1 };
+}
+
+function work(w: Work, now: Date): Step | null {
   if (w.status === "disputed") return { words: "Correct the request", rank: 2 };
   if (w.billing === "rejected") return { words: "Rejected by the GC", rank: 3 };
-  if (w.billing) return null;
+  if (w.billing === "submitted") return null;
+  if (w.billing) {
+    const owed = (w.approved ?? w.submitted ?? 0) - (w.paid ?? 0);
+    return owed > 0 ? { words: `${formatMoney(owed)} still to collect`, rank: 10 } : null;
+  }
   if (w.status === "confirmed") {
     return w.priced === null ? { words: "Needs a price", rank: 4 } : { words: "Ready to submit", rank: 5 };
   }
   const name = firstName(w.askedBy);
   if (ranOut(w, now)) return { words: "Make a new link", rank: 6 };
   if (w.status === "not_sent") return { words: "Make the link", rank: 7 };
-  const waited = w.linkMadeAt ? now.getTime() - w.linkMadeAt.getTime() : 0;
-  return !w.openedAt && waited > DAY ? { words: `Remind ${name} to open it`, rank: 8 } : null;
+  const since = (at: Date | null) => (at ? now.getTime() - at.getTime() : 0);
+  if (w.openedAt) return since(w.openedAt) > 2 * DAY ? { words: `Ask ${name} for an answer`, rank: 8 } : null;
+  return since(w.linkMadeAt) > DAY ? { words: `Remind ${name} to open it`, rank: 9 } : null;
 }
 
 /** Where the answer stands. We know a link was made and opened, never that it was sent. */

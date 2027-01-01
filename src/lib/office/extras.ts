@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { asCompany, isId } from "@/lib/db/scope";
 import type { Db, Tx } from "@/lib/db/types";
 import {
@@ -16,7 +17,7 @@ import {
   type NotesInput,
   type RequestInput,
 } from "@/lib/extras/extras";
-import type { Work } from "@/lib/extras/next-step";
+import { dayIn, type Work } from "@/lib/extras/next-step";
 import { fingerprint, newToken } from "@/lib/extras/links";
 import { MONEY } from "@/lib/office/billing";
 import { addEvent, type EventKind } from "@/lib/office/events";
@@ -43,7 +44,7 @@ export type AnswerRecord = {
 
 /** An extra with its job and its money, as the office's lists show it. */
 export type OfficeExtra = Extra &
-  Work & { job: string; submitted: number | null; approved: number | null; paid: number | null };
+  Work & { job: string };
 
 /** The extras of one job, or of every job the company has. */
 export async function listExtras(db: Db, actor: OfficeActor, jobId?: string): Promise<OfficeExtra[]> {
@@ -183,18 +184,18 @@ export async function voidExtra(db: Db, actor: OfficeActor, id: string, why: str
   });
 }
 
-/** Records that written notice went to the GC today, or takes that back. */
-export function markNotice(db: Db, actor: OfficeActor, id: string, sent: boolean, now: Date): Promise<Result<Extra>> {
-  return change(db, actor, id, sent ? "notice_sent" : "notice_cleared", async (tx, before) => {
-    if (!!before.noticeSentOn === sent) return null;
-    const [row] = await tx.query<{ day: string | null }>(
-      `update extras e set notice_sent_on = case when $3 then ($4::timestamptz at time zone j.time_zone)::date end
-         from jobs j
-        where e.company_id = $1 and e.id = $2 and j.company_id = e.company_id and j.id = e.job_id
-        returning e.notice_sent_on::text as day`,
-      [actor.companyId, id, sent, now],
+/** Records the day written notice went to the GC, up to today on the job, or takes it back with null. */
+export function markNotice(db: Db, actor: OfficeActor, id: string, day: string | null, now: Date): Promise<Result<Extra>> {
+  return change(db, actor, id, day ? "notice_sent" : "notice_cleared", async (tx, before) => {
+    if (day !== null && !z.iso.date().safeParse(day).success) return "invalid";
+    if (before.noticeSentOn === day) return null;
+    const [job] = await tx.query<{ timeZone: string }>(
+      `select time_zone as "timeZone" from jobs where company_id = $1 and id = $2`,
+      [actor.companyId, before.jobId],
     );
-    return sent ? { on: row.day } : { was: before.noticeSentOn };
+    if (day && day > dayIn(now, job.timeZone)) return "invalid";
+    await tx.query("update extras set notice_sent_on = $3 where company_id = $1 and id = $2", [actor.companyId, id, day]);
+    return { ...(day ? { on: day } : {}), ...(before.noticeSentOn ? { was: before.noticeSentOn } : {}) };
   });
 }
 

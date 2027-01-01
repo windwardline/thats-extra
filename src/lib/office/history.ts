@@ -1,10 +1,37 @@
 import type { HistoryLine } from "@/lib/office/extras";
 import { BILLING_LABELS, formatDay, formatMoney } from "@/lib/format";
 import type { BillingKind } from "@/lib/office/billing";
+import type { Trade } from "@/lib/office/jobs";
+import { TRADE_LABELS, zoneLabel } from "@/lib/office/labels";
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
-/** One line of an extra's history, in words. */
+const JOB_FIELDS: Record<string, string> = {
+  name: "name",
+  gcName: "general contractor",
+  trade: "trade",
+  timeZone: "time zone",
+  noticeDays: "notice days",
+};
+
+function jobChanges(detail: Record<string, unknown>): string {
+  const plain = (key: string, value: unknown) =>
+    value === null
+      ? "none"
+      : key === "trade"
+        ? TRADE_LABELS[value as Trade]
+        : key === "timeZone"
+          ? zoneLabel(String(value))
+          : String(value);
+  return Object.entries(detail)
+    .map(([key, change]) => {
+      const { from, to } = change as { from: unknown; to: unknown };
+      return `${JOB_FIELDS[key] ?? key} from ${plain(key, from)} to ${plain(key, to)}`;
+    })
+    .join("; ");
+}
+
+/** One line of a job's or an extra's history, in words. */
 export function describe({ kind, detail }: Pick<HistoryLine, "kind" | "detail">): string {
   const entry = () =>
     `${BILLING_LABELS[detail.kind as BillingKind] ?? "Billing"} ${formatMoney(Number(detail.cents ?? 0))}, dated ${formatDay(text(detail.dated))}`;
@@ -31,11 +58,21 @@ export function describe({ kind, detail }: Pick<HistoryLine, "kind" | "detail">)
     case "billing_struck":
       return `Crossed out: ${entry()}`;
     case "change_order_saved":
-      return "Saved the change order";
+      return typeof detail.cents === "number" ? `Saved the change order at ${formatMoney(detail.cents)}` : "Saved the change order, not priced yet";
     case "notice_sent":
       return `Marked notice as sent, ${formatDay(text(detail.on))}`;
     case "notice_cleared":
       return "Took back the notice mark";
+    case "job_added":
+      return "Added the job";
+    case "job_changed":
+      return `Changed ${jobChanges(detail)}`;
+    case "job_closed":
+      return "Closed the job";
+    case "job_reopened":
+      return "Reopened the job";
+    case "crew_link_made":
+      return "Made a crew link";
     default:
       return "Changed the record";
   }

@@ -101,10 +101,11 @@ const calls = (o: Office): Record<string, () => Promise<unknown>> => ({
   correctRequest: () => actions.correctRequest(o.extraId, 1, form({ ...lights, request: "Other" } as never)),
   changeNotes: () => actions.changeNotes(o.extraId, form({ labor: "9 hours", material: "" })),
   voidWithReason: () => actions.voidWithReason(o.extraId, form({ reason: "Twice" })),
-  setNotice: () => actions.setNotice(o.extraId, true),
+  setNotice: () => actions.setNotice(o.extraId, form({ day: "2026-01-05" })),
+  clearNotice: () => actions.clearNotice(o.extraId),
   addEntry: () => actions.addEntry(o.extraId, form({ kind: "submitted", amount: "10", dated: "2027-01-02", note: "" })),
   strikeEntry: () => actions.strikeEntry(o.extraId, randomUUID()),
-  saveOrder: () => actions.saveOrder(o.extraId, { version: 1, status: "not_sent" }, form({ title: "T", scope: "S", amount: "" })),
+  saveOrder: () => actions.saveOrder(o.extraId, { version: 1, status: "not_sent", savedAt: null }, form({ title: "T", scope: "S", amount: "" })),
   writeWording: () => actions.writeWording(o.extraId),
 });
 const pages = { ExtraPage, CorrectPage, OrderPage };
@@ -168,7 +169,7 @@ describe("extras: the office's pages", () => {
   });
 
   it("prints the answer from the record, and says so when there is none", async () => {
-    expect(await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent" }, form({ title: "Relocate", scope: "Move them.", amount: "1,850" }))).toHaveProperty("done");
+    expect(await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent", savedAt: null }, form({ title: "Relocate", scope: "Move them.", amount: "1,850" }))).toHaveProperty("done");
     expect(await show(OrderPage, ours.extraId)).toContain("Sam Ortiz has not answered yet.");
     const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, new Date()));
     must(await answerConfirmation(t.app, token, { answer: "confirmed", name: "Samuel Ortiz", reason: "", ip: "x", browser: "x" }, new Date()));
@@ -201,14 +202,16 @@ describe("extras: the office's pages", () => {
     must(await updateJob(t.app, ours.actor, ours.jobId, { name, gcId, trade, timeZone, noticeDays: 2 }));
     expect(await show(ExtraPage, ours.extraId)).toMatch(/Notice due [A-Z]/);
     expect(renderToStaticMarkup(await JobsPage())).toMatch(/Notice due [A-Z]/);
-    expect(await actions.setNotice(ours.extraId, true)).toBeNull();
+    expect(await actions.setNotice(ours.extraId, form({ day: "2999-01-01" }))).toMatchObject({ field: "day" });
+    expect(await actions.setNotice(ours.extraId, form({ day: "2026-12-31" }))).toBeNull();
+    expect(await show(JobPage, ours.jobId)).toContain("notice days from none to 2");
     expect(await show(ExtraPage, ours.extraId)).toContain("You marked written notice as sent on");
     expect(renderToStaticMarkup(await JobsPage())).not.toContain("Notice due");
   });
 
   it("asks again for an amount it cannot read, and for what is missing", async () => {
     expect(await actions.addEntry(ours.extraId, form({ kind: "paid", amount: "ten", dated: "2027-01-02" }))).toMatchObject({ field: "amount" });
-    expect(await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent" }, form({ title: "", scope: "x", amount: "" }))).toMatchObject({ field: "title" });
+    expect(await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent", savedAt: null }, form({ title: "", scope: "x", amount: "" }))).toMatchObject({ field: "title" });
     expect(await actions.logFromOffice(ours.jobId, form({ request: "x", askedBy: " " }))).toMatchObject({ field: "askedBy" });
   });
 
@@ -226,7 +229,7 @@ describe("extras: the office's pages", () => {
   });
 
   it("prints a voided change order as void, with the answer it had", async () => {
-    await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent" }, form({ title: "Relocate", scope: "Move them.", amount: "" }));
+    await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent", savedAt: null }, form({ title: "Relocate", scope: "Move them.", amount: "" }));
     const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, new Date()));
     must(await answerConfirmation(t.app, token, { answer: "confirmed", name: "Samuel Ortiz", reason: "", ip: "x", browser: "x" }, new Date()));
     await actions.voidWithReason(ours.extraId, form({ reason: "Logged twice" }));

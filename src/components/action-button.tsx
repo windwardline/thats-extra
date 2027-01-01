@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition, type MouseEvent } from "react";
 import { buttonGhost, buttonPrimary } from "@/components/ui";
-import { saveOnce, useFocusHome } from "@/components/use-save";
+import { saveOnce, useFocusBack, useFocusHome } from "@/components/use-save";
 import type { FormState } from "@/lib/forms";
 
 const size = "min-h-11 px-4 text-sm font-semibold";
@@ -25,13 +25,17 @@ export function ActionButton({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const saved = useFocusHome();
+  const opener = useRef<HTMLButtonElement>(null);
+  const back = useFocusBack(pending);
 
-  function run() {
+  function run(event: MouseEvent<HTMLButtonElement>) {
+    const pressed = event.currentTarget;
     start(async () => {
       const answer = await saveOnce(action);
       const failed = answer && "error" in answer ? answer.error : null;
       setError(failed);
       saved.current = !failed;
+      back.current = failed ? pressed : opener.current;
       if (!failed) dialog.current?.close();
     });
   }
@@ -44,13 +48,14 @@ export function ActionButton({
   return (
     <>
       <button
+        ref={opener}
         type="button"
         disabled={pending}
         aria-label={name ? `${label} ${name}` : undefined}
-        onClick={() => {
+        onClick={(event) => {
           setError(null);
           if (ask) dialog.current?.showModal();
-          else run();
+          else run(event);
         }}
         className={`${buttonGhost} ${size}`}
       >

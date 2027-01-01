@@ -39,6 +39,7 @@ Redeploy after changing one.
 | Emails to one address | 15 a day |
 | Emails from the app | 30 a day |
 
+Someone asking from two or more networks can use up an address's day. Anyone already signed in stays signed in.
 The daily limits are silent on screen, because saying more would show which addresses have access. Each logs a
 line that starts `sign-in:`.
 

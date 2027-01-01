@@ -87,6 +87,8 @@ describe("link pages", () => {
     otherPhone();
     const asked = await show(ConfirmPage, token);
     expect(asked).toContain("Yes, I asked for this");
+    // The record says "the name they typed", so the page leaves it to them.
+    expect(asked).toMatch(/<input[^>]*id="answer-name"(?![^>]*value=)[^>]*>/);
     expect(asked).toContain("does not approve a price");
     expect(asked).not.toContain("18 hours");
     expect(await giveAnswer(token, yes)).toMatchObject({ receipt: { answer: "confirmed", name: "Lena Ortiz" } });

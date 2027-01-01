@@ -4,7 +4,7 @@ Operating contract for AI work in this repo; the global `~/AGENTS.md` still appl
 
 ## Stack — do not substitute without flagging
 
-Next.js ^16.3.8 + React 19.3.0, Tailwind v4, zod, the openai SDK pointed at Groq. Vitest. Supabase is the database, reached with `pg`, and the sign-in service, reached with `@supabase/supabase-js` and `@supabase/ssr`; PGlite stands in for it in local tests. Security `overrides` in `package.json`; unfixable advisories accepted with an expiry in `osv-scanner.toml`.
+Next.js ^16.5.3 + React 19.3.1, Tailwind v4, zod, the openai SDK pointed at Groq. Vitest. Supabase is the database, reached with `pg`, and the sign-in service, reached with `@supabase/supabase-js` and `@supabase/ssr`; PGlite stands in for it in local tests. Security `overrides` in `package.json`; unfixable advisories accepted with an expiry in `osv-scanner.toml`.
 
 ## Commands
 
@@ -35,6 +35,7 @@ Carbonless ticket pads: white is the office's copy, canary the GC's, pink the fo
 - The fallback hides a dead model, so three things watch the live path: `GET /api/health` looks the model up at Groq and queries the database (503 naming what failed), `production-health.yml` asserts it daily, and `npm run eval` grades real output. Change the model or the prompt only with the evals green; a new failure seen in production becomes a case in `evals/`. In the Claude Code sandbox, run them as `wl-secret groq-api-key=GROQ_API_KEY -- env NODE_USE_ENV_PROXY=1 HTTPS_PROXY="$HTTPS_PROXY" npm run eval`.
 - The demo is public and saves nothing. It never sends a message, and only the request and location leave the browser.
 - A link is 24 random bytes; the database keeps its fingerprint. `/j/` and `/c/` pages reach records only through `asLink` in `src/lib/db/scope.ts`, are noindex and no-referrer, and never say why a link is dead beyond "replaced". Opening one changes nothing but the opened time. The phone that made a link cannot answer it (`src/lib/extras/actions-support.ts`).
+- The confirmation page never fills in the name: the record says "the name they typed", so they have to type it.
 - A confirmation is tied to one version of the words and stores exactly what the page showed. Correcting a request makes a new version. Never call a confirmation an approval, a signature or proof of identity, and never say a link was delivered: we only know it was created and opened.
 - `src/lib/extras/extras-shared.ts`, `next-step.ts`, `format.ts`, `money.ts`, `sample.ts` and `draft-template.ts` run in the browser. Keep server imports out of them.
 - `src/lib/extras/next-step.ts` is the one place that decides what an extra needs next, where its answer stands and when notice is due. The office pages, the crew page, the spreadsheet and the demo all read it. Notice days come from the customer's own contract: count calendar days from the day it was logged, tell them to check how the contract counts, and never say that a confirmation is notice.
