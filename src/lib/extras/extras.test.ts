@@ -11,7 +11,7 @@ import { addBilling, exportRows, listBilling, strikeBilling, summarizeJobs, tota
 import { getChangeOrder, isOutOfDate, saveChangeOrder } from "@/lib/office/change-orders";
 import { createCompany, setSuspended } from "@/lib/office/companies";
 import { toCsv } from "@/lib/office/export";
-import { getExtra, listExtras, logExtra, makeCrewLink, markNotice, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
+import { crewLinkSince, getExtra, listExtras, logExtra, makeCrewLink, markNotice, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
 import { describe as describeLine } from "@/lib/office/history";
 import { addGc } from "@/lib/office/gcs";
 import { addJob, setJobClosed, updateJob } from "@/lib/office/jobs";
@@ -53,7 +53,7 @@ async function company() {
   const gc = must(await addGc(t.app, actor, "Harbor Builders"));
   const job = async (name: string) => {
     const made = must(await addJob(t.app, actor, randomUUID(), { name, gcId: gc.id, trade: "electrical", timeZone: "America/New_York", noticeDays: null }));
-    return { ...made, crew: must(await makeCrewLink(t.app, actor, made.id, false)).token };
+    return { ...made, crew: must(await makeCrewLink(t.app, actor, made.id, null)).token };
   };
   return { actor, job };
 }
@@ -85,7 +85,7 @@ describe("from the ask to the answer", () => {
     const again = await answerConfirmation(t.app, sent.token, { ...yes, answer: "disputed", reason: "No", name: "Other" }, later(1));
     expect(again).toMatchObject({ ok: true, value: { answer: "confirmed", name: "Sam Ortiz" } });
     expect((await kinds(actor, sent.extra.id)).filter((k) => k === "extra_answered")).toHaveLength(1);
-    expect(await sendExtra(t.app, actor, sent.extra.id, true, NOW)).toEqual({ ok: false, reason: "answered" });
+    expect(await sendExtra(t.app, actor, sent.extra.id, sent.extra.linkMadeAt, NOW)).toEqual({ ok: false, reason: "answered" });
   });
 
   it("needs a reason to dispute, and a name to answer", async () => {
@@ -163,7 +163,7 @@ describe("links that stop working", () => {
   it("a replaced crew link looks like one that never existed", async () => {
     const { actor, job } = await company();
     const one = await job("One");
-    must(await makeCrewLink(t.app, actor, one.id, true));
+    must(await makeCrewLink(t.app, actor, one.id, await crewLinkSince(t.app, actor, one.id)));
     expect(await crewView(t.app, one.crew)).toBeNull();
     expect(await crewView(t.app, newToken())).toBeNull();
     expect(await crewView(t.app, "../../etc")).toBeNull();
@@ -232,7 +232,7 @@ describe("the office", () => {
     expect(answers).toHaveLength(1);
     // They keep the receipt for what they agreed to.
     expect((await viewConfirmation(t.app, sent.token, NOW)).state).toBe("answered");
-    expect((await sendExtra(t.app, actor, sent.extra.id, true, NOW)).ok).toBe(true);
+    expect((await sendExtra(t.app, actor, sent.extra.id, sent.extra.linkMadeAt, NOW)).ok).toBe(true);
   });
 
   it("one correction does not undo another made while the page was open", async () => {
@@ -303,13 +303,20 @@ describe("the office", () => {
     const { actor, job } = await company();
     const one = await job("One");
     const { id } = must(await logExtra(t.app, actor, one.id, randomUUID(), lights));
-    const first = must(await sendExtra(t.app, actor, id, false, NOW));
+    const first = must(await sendExtra(t.app, actor, id, null, NOW));
     const refused = { ok: false, reason: "changed" };
-    expect(await sendExtra(t.app, actor, id, false, NOW)).toEqual(refused);
+    expect(await sendExtra(t.app, actor, id, null, NOW)).toEqual(refused);
     expect((await viewConfirmation(t.app, first.token, NOW)).state).toBe("open");
-    expect(await makeCrewLink(t.app, actor, one.id, false)).toEqual(refused);
+    expect(await makeCrewLink(t.app, actor, one.id, null)).toEqual(refused);
     must(await logFromCrew(t.app, one.crew, randomUUID(), lights, NOW));
-    must(await sendExtra(t.app, actor, id, true, NOW));
+
+    // Two pages show the first link. The second to replace it would stop the new one.
+    const second = must(await sendExtra(t.app, actor, id, first.extra.linkMadeAt, NOW));
+    expect(await sendExtra(t.app, actor, id, first.extra.linkMadeAt, NOW)).toEqual(refused);
+    expect((await viewConfirmation(t.app, second.token, NOW)).state).toBe("open");
+    const since = await crewLinkSince(t.app, actor, one.id);
+    must(await makeCrewLink(t.app, actor, one.id, since));
+    expect(await makeCrewLink(t.app, actor, one.id, since)).toEqual(refused);
   });
 
   it("numbers extras within a job", async () => {
@@ -437,7 +444,7 @@ describe("the change order", () => {
     expect(await stale()).toBe(true);
     must(await saveChangeOrder(t.app, actor, id, { version: 2, status: "not_sent", savedAt: await savedAt() }, order));
     expect(await stale()).toBe(false);
-    const next = must(await sendExtra(t.app, actor, id, true, NOW));
+    const next = must(await sendExtra(t.app, actor, id, null, NOW));
     must(await answerConfirmation(t.app, next.token, { ...yes, answer: "disputed", reason: "No" }, NOW));
     expect(await stale()).toBe(true);
     expect(await getChangeOrder(t.app, actor, id)).toMatchObject(order);

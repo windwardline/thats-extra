@@ -94,7 +94,7 @@ export default async function ExtraPage({ params }: Props) {
 
       {live ? (
         <div className="mt-5 space-y-4">
-          {unanswered ? <OfficeSend make={getLink.bind(null, extra.id, extra.status === "waiting")} again={extra.status === "waiting"} /> : null}
+          {unanswered ? <OfficeSend make={getLink.bind(null, extra.id, extra.linkMadeAt?.getTime() ?? null)} again={extra.status === "waiting"} /> : null}
           <div className="flex flex-wrap gap-2">
             {extra.status === "disputed" ? [correct, write] : [write, correct]}
           </div>

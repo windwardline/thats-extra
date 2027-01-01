@@ -94,17 +94,20 @@ export function logExtra(db: Db, actor: OfficeActor, jobId: string, id: string, 
   return officeWrite(db, actor, (tx) => insertExtra(tx, actor, jobId, id, input));
 }
 
+/** Whether the link there is now is the one the page showed. Another would be stopped unseen. */
+const sameLink = (now: Date | null, seen: Date | null): boolean => now?.getTime() === seen?.getTime();
+
 export function sendExtra(
   db: Db,
   actor: OfficeActor,
   id: string,
-  /** The page said there was a link already, and that a new one stops it. */
-  replacing: boolean,
+  /** When the link the page showed was made, or null. */
+  seen: Date | null,
   now: Date,
 ): Promise<Result<{ token: string; extra: Extra }>> {
   return officeWrite(db, actor, async (tx) => {
     const extra = await lockExtra(tx, actor.companyId, id);
-    if (extra?.status === "waiting" && !replacing) return refuse("changed");
+    if (extra?.status === "waiting" && !sameLink(extra.linkMadeAt, seen)) return refuse("changed");
     return makeConfirmation(tx, actor, id, now);
   });
 }
@@ -249,8 +252,8 @@ export function makeCrewLink(
   db: Db,
   actor: OfficeActor,
   jobId: string,
-  /** The page said there was a link already, and that a new one stops it. */
-  replacing: boolean,
+  /** When the link the page showed was made, or null. */
+  seen: Date | null,
 ): Promise<Result<{ token: string }>> {
   return officeWrite(db, actor, async (tx) => {
     if (!isId(jobId)) return refuse("not_found");
@@ -260,11 +263,11 @@ export function makeCrewLink(
     );
     if (!job) return refuse("not_found");
     if (job.closed) return refuse("closed");
-    const stopped = await tx.query(
-      "select 1 from crew_links where company_id = $1 and job_id = $2 and revoked_at is null",
+    const [link] = await tx.query<{ at: Date }>(
+      "select created_at as at from crew_links where company_id = $1 and job_id = $2 and revoked_at is null",
       [actor.companyId, jobId],
     );
-    if (stopped.length && !replacing) return refuse("changed");
+    if (link && !sameLink(link.at, seen)) return refuse("changed");
     await tx.query(
       "update crew_links set revoked_at = clock_timestamp() where company_id = $1 and job_id = $2 and revoked_at is null",
       [actor.companyId, jobId],

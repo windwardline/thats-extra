@@ -68,7 +68,7 @@ async function side(name: string): Promise<Side> {
   const entryId = randomUUID();
   await billing.addBilling(t.app, actor, extra.value.id, entryId, entry);
   await changeOrders.saveChangeOrder(t.app, actor, extra.value.id, { version: 1, status: "not_sent", savedAt: null }, order);
-  await extras.makeCrewLink(t.app, actor, job.value.id, false);
+  await extras.makeCrewLink(t.app, actor, job.value.id, null);
   return { actor, gc: gc.value, job: job.value, extra: extra.value, entryId };
 }
 
@@ -148,7 +148,7 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await extras.logExtra(t.app, a.actor, a.job.id, b.extra.id, logged("A"))).toEqual(refused);
   },
   sendExtra: async () => {
-    expect(await extras.sendExtra(t.app, a.actor, b.extra.id, false, new Date())).toEqual(refused);
+    expect(await extras.sendExtra(t.app, a.actor, b.extra.id, null, new Date())).toEqual(refused);
   },
   reviseExtra: async () => {
     expect(await extras.reviseExtra(t.app, a.actor, b.extra.id, 1, logged("A"))).toEqual(refused);
@@ -166,7 +166,7 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await extras.crewLinkSince(t.app, a.actor, b.job.id)).toBeNull();
   },
   makeCrewLink: async () => {
-    expect(await extras.makeCrewLink(t.app, a.actor, b.job.id, true)).toEqual(refused);
+    expect(await extras.makeCrewLink(t.app, a.actor, b.job.id, null)).toEqual(refused);
   },
   listBilling: async () => {
     expect(await billing.listBilling(t.app, a.actor, b.extra.id)).toEqual([]);

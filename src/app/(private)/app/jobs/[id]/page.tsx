@@ -44,7 +44,7 @@ export default async function JobPage({ params }: Props) {
         {job.noticeDays ? `. Written notice within ${job.noticeDays} ${job.noticeDays === 1 ? "day" : "days"}` : null}
       </p>
       <div className={open ? "grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]" : ""}>
-      {open ? <div className="lg:order-2"><CrewLink make={newCrewLink.bind(null, job.id, since !== null)} since={since ? formatWhen(since, job.timeZone) : null} /></div> : null}
+      {open ? <div className="lg:order-2"><CrewLink make={newCrewLink.bind(null, job.id, since?.getTime() ?? null)} since={since ? formatWhen(since, job.timeZone) : null} /></div> : null}
       <div className="min-w-0">
 
       <div className="flex flex-wrap items-center justify-between gap-3">

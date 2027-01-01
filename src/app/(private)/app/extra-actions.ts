@@ -18,6 +18,8 @@ import { getJob } from "@/lib/office/jobs";
 import type { Refusal, Result } from "@/lib/office/result";
 
 const words = (form: FormData) => (name: string) => String(form.get(name) ?? "");
+/** When the link on the page was made. */
+const madeAt = (seen: number | null) => (typeof seen === "number" ? new Date(seen) : null);
 const AMOUNT = "Enter an amount in dollars, like 1,250 or 1250.50.";
 
 /** Runs a change, then shows the page as it now is. */
@@ -51,10 +53,10 @@ export async function logFromOffice(jobId: string, form: FormData): Promise<Form
   redirect(`/app/extras/${id}`);
 }
 
-export async function getLink(extraId: string, replacing: boolean): Promise<SendAnswer> {
+export async function getLink(extraId: string, seen: number | null): Promise<SendAnswer> {
   const result = await attempt<SendAnswer>(async () => {
     const actor = await requireOffice();
-    const made = await sendExtra(getDb(), actor, String(extraId), replacing === true, new Date());
+    const made = await sendExtra(getDb(), actor, String(extraId), madeAt(seen), new Date());
     if (!made.ok) return made;
     const { extra, token } = made.value;
     const job = await getJob(getDb(), actor, extra.jobId);
@@ -66,8 +68,8 @@ export async function getLink(extraId: string, replacing: boolean): Promise<Send
   return result.value;
 }
 
-export async function newCrewLink(jobId: string, replacing: boolean): Promise<FormState> {
-  const result = await attempt(async () => makeCrewLink(getDb(), await requireOffice(), String(jobId), replacing === true));
+export async function newCrewLink(jobId: string, seen: number | null): Promise<FormState> {
+  const result = await attempt(async () => makeCrewLink(getDb(), await requireOffice(), String(jobId), madeAt(seen)));
   if (!result.ok) return { error: explain(result.reason, { changed: NEW_LINK }) };
   refresh();
   return { done: "Send this to your foreman. Copy it now: it is only shown once.", copy: crewUrl(result.value.token) };

@@ -18,7 +18,7 @@ export type Failure = Refusal | "unavailable";
 export const NOT_SAVED = "That didn’t save. Try again in a few minutes.";
 export const NO_CONNECTION = "That didn’t save. Check your connection, then try again.";
 /** For making a link: if it went through, the one before it is dead. */
-export const LOST_LINK = "We lost the connection, so an earlier link may have stopped. Make a new one when you’re back online.";
+export const LOST_LINK = "We lost the connection, so an earlier link may have stopped. When you’re back online, reload the page and make a new one.";
 export const PAUSED = "This account is paused. You can read your records but not add to them.";
 
 export const NEW_LINK = "A link was made after you opened this page. Reload the page before you replace it, because a new one stops it.";
