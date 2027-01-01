@@ -25,7 +25,7 @@ const PARTS: [string, string[]][] = [
   [
     "If your office has an account",
     [
-      "We keep your email address to let you in, your jobs and your records. One cookie keeps you signed in. Each company sees only its own records.",
+      "We keep your email address to let you in, your jobs and your records. One cookie keeps you signed in. Each company sees only its own.",
       "When you ask for a draft, the request and location are sent to an AI provider. Names, prices and answers are not, unless you typed them into the request.",
     ],
   ],

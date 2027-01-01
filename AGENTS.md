@@ -47,7 +47,6 @@ Carbonless ticket pads: white is the office's copy, canary the GC's, pink the fo
 - Pages under `src/app/(private)/` and `src/app/(link)/` are noindex, stay out of `NAV`, and render on each request; a page saved by a build without sign-in would redirect forever. Previews get no database and no sign-in. Setup, limits and recovery: `docs/operations.md`.
 - Vitest collects only `src/**/*.test.ts` in a node environment — a `.tsx` component test is silently ignored. Extend `vitest.config.ts` before writing one.
 - Security headers are platform-applied from `vercel.json` — the house seven-header set, CSP on craft's Next.js shape. Forms call Server Actions by fetch, under `connect-src 'self'`, so `form-action 'none'` holds; `src/lib/security-headers.test.ts` enforces the set. After a deploy, verify live: `curl -sI https://thats-extra.windwardline.com`.
-- Zapier/Resend/DMARC runbook, disconnected from this app: `docs/zapier/zap-setup.md`.
 
 ## Declared gates
 

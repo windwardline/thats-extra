@@ -84,7 +84,7 @@ export default function HowItWorksPage() {
         <SectionHeading
           as="h1"
           title="How it works"
-          lede="Only the office has an account. The foreman and the superintendent each get a link."
+          lede="Only the office has an account; the foreman and the superintendent each get a link."
         />
         <ol className="mt-10 max-w-4xl lg:mt-14">
           {STEPS.map((step) => (

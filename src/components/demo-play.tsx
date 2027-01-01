@@ -127,7 +127,7 @@ export function DemoPlay({
           <div>
             {title("You’re the foreman.")}
             <p className={lead}>
-              Tom Brandt runs the job for the GC. He just walked over: &ldquo;Can you just move those lights to line up with the
+              Tom Brandt runs the job for the GC. He walked over: &ldquo;Can you just move those lights to line up with the
               new grid?&rdquo;
             </p>
             <p className={lead}>Write it down before anyone gets the lift out. We filled it in for you. Change whatever you like.</p>

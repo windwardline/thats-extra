@@ -23,7 +23,7 @@ export function PeopleList({ people, viewer }: { people: OfficeUser[]; viewer: O
                   title: self ? "Remove yourself?" : `Remove ${person.email}?`,
                   body: self
                     ? "You will be signed out. Someone else in your office would have to invite you back."
-                    : "They lose access right away. Records they added stay.",
+                    : "They lose access right away, but records they added stay.",
                 }}
               />
             )}

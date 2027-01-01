@@ -30,7 +30,7 @@ export function ConfirmForm() {
   if (answer === "expired") {
     return (
       <div role="alert">
-        <p className="text-sm leading-relaxed text-bright">This link has expired or was already used.</p>
+        <p className="text-sm leading-relaxed text-bright">This link has expired or been used.</p>
         <Link href="/signin" className={`${buttonPrimary} ${button} mt-4`}>
           Get a new link
         </Link>
