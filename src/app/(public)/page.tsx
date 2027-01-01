@@ -146,11 +146,11 @@ export default function Home() {
           <div className="space-y-5 text-base leading-relaxed sm:text-lg sm:leading-relaxed text-bright">
             <p>
               A confirmation says who asked for the work, what they asked for, and when they said so. It doesn’t approve a
-              price, and it doesn’t change the contract. The page tells the superintendent that too, which is why they’ll
+              price or change the contract. The page tells the superintendent that too, which is why they’ll
               press the button.
             </p>
             <p>
-              Many subcontracts also want written notice within a set number of days. Put that number on the job, and every
+              Many subcontracts also want written notice within a set number of days. Put it on the job, and every
               extra shows the day its notice is due.
             </p>
           </div>
