@@ -52,7 +52,7 @@ async function company() {
   const actor: OfficeActor = { kind: "office", email, userId: user.id, companyId };
   const gc = must(await addGc(t.app, actor, "Harbor Builders"));
   const job = async (name: string) => {
-    const made = must(await addJob(t.app, actor, randomUUID(), { name, gcId: gc.id, trade: "electrical", timeZone: "America/New_York" }));
+    const made = must(await addJob(t.app, actor, randomUUID(), { name, gcId: gc.id, trade: "electrical", timeZone: "America/New_York", noticeDays: null }));
     return { ...made, crew: must(await makeCrewLink(t.app, actor, made.id)).token };
   };
   return { actor, job };
@@ -355,6 +355,9 @@ describe("written notice", () => {
 
     expect(must(await markNotice(t.app, actor, id, false, late)).noticeSentOn).toBeNull();
     expect((await kinds(actor, id)).at(-1)).toBe("notice_cleared");
+
+    must(await voidExtra(t.app, actor, id, "Logged twice"));
+    expect(await markNotice(t.app, actor, id, true, late)).toEqual({ ok: false, reason: "void" });
   });
 
   it("refuses a number of days no contract would have", async () => {

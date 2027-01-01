@@ -31,7 +31,7 @@ async function office(email = address()) {
   const user = must(await inviteFromOwner(t.app, owner, companyId, email, OWNERS));
   const actor: OfficeActor = { kind: "office", email, userId: user.id, companyId };
   const gc = must(await addGc(t.app, actor, "Harbor Builders"));
-  const input: JobInput = { name: "Midtown", gcId: gc.id, trade: "electrical", timeZone: "America/New_York" };
+  const input: JobInput = { name: "Midtown", gcId: gc.id, trade: "electrical", timeZone: "America/New_York", noticeDays: null };
   return { actor, gc, input };
 }
 
@@ -216,7 +216,7 @@ describe("GCs and jobs", () => {
     const { actor, input } = await office();
     const id = randomUUID();
     const first = must(await addJob(t.app, actor, id, input));
-    expect(first).toEqual({ ...input, id, gcName: "Harbor Builders", noticeDays: null, closed: false });
+    expect(first).toEqual({ ...input, id, gcName: "Harbor Builders", closed: false });
     expect(must(await addJob(t.app, actor, id, input))).toEqual(first);
     expect(await listJobs(t.app, actor)).toHaveLength(1);
     expect((await events(actor.companyId)).filter((e) => e.kind === "job_added")).toHaveLength(1);

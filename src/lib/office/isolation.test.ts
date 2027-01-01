@@ -58,7 +58,7 @@ async function side(name: string): Promise<Side> {
   const actor: OfficeActor = { kind: "office", email, userId: user.value.id, companyId };
   const gc = await gcs.addGc(t.app, actor, `${name} GC`);
   if (!gc.ok) throw new Error(gc.reason);
-  const input = { name: `${name} job`, gcId: gc.value.id, trade: "hvac" as const, timeZone: "UTC" };
+  const input = { name: `${name} job`, gcId: gc.value.id, trade: "hvac" as const, timeZone: "UTC", noticeDays: null };
   const job = await jobs.addJob(t.app, actor, randomUUID(), input);
   if (!job.ok) throw new Error(job.reason);
   const extra = await extras.logExtra(t.app, actor, job.value.id, randomUUID(), logged(name));
@@ -90,7 +90,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => t?.close());
 
-const input = () => ({ name: "Taken", gcId: a.gc.id, trade: "hvac" as const, timeZone: "UTC" });
+const input = () => ({ name: "Taken", gcId: a.gc.id, trade: "hvac" as const, timeZone: "UTC", noticeDays: null });
 
 const cases: Record<string, () => Promise<void>> = {
   listPeople: async () => {

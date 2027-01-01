@@ -44,7 +44,7 @@ async function office(name: string, jobName: string): Promise<Office> {
   const actor: OfficeActor = { kind: "office", email, userId: user.id, companyId };
   const gcId = must(await addGc(t.app, actor, `${name} GC`)).id;
   const jobId = randomUUID();
-  must(await addJob(t.app, actor, jobId, { name: jobName, gcId, trade: "electrical", timeZone: "America/New_York" }));
+  must(await addJob(t.app, actor, jobId, { name: jobName, gcId, trade: "electrical", timeZone: "America/New_York", noticeDays: null }));
   return { actor, gcId, jobId };
 }
 
@@ -231,7 +231,7 @@ describe("the job form", () => {
         action: vi.fn(),
         gcs: [{ id: "g1", name: "Acme GC" }],
         button: "Save",
-        job: { name: "Tower", gcId: "g1", trade: "hvac", timeZone: "America/Boise" },
+        job: { name: "Tower", gcId: "g1", trade: "hvac", timeZone: "America/Boise", noticeDays: null },
       }),
     );
     expect(html).toContain('value="Tower"');

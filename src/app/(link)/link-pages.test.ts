@@ -51,7 +51,7 @@ beforeEach(async () => {
   const user = must(await inviteFromOwner(t.app, owner, companyId, email, []));
   actor = { kind: "office", email, userId: user.id, companyId };
   const gcId = must(await addGc(t.app, actor, "Harbor")).id;
-  jobId = must(await addJob(t.app, actor, randomUUID(), { name: "Midtown", gcId, trade: "hvac", timeZone: "America/New_York" })).id;
+  jobId = must(await addJob(t.app, actor, randomUUID(), { name: "Midtown", gcId, trade: "hvac", timeZone: "America/New_York", noticeDays: null })).id;
   crew = must(await makeCrewLink(t.app, actor, jobId)).token;
 });
 

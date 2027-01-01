@@ -51,7 +51,7 @@ async function office(name: string): Promise<Office> {
   const actor: OfficeActor = { kind: "office", email, userId: user.id, companyId };
   const gcId = must(await addGc(t.app, actor, `${name} GC`)).id;
   const jobId = randomUUID();
-  must(await addJob(t.app, actor, jobId, { name: `${name} Tower`, gcId, trade: "electrical", timeZone: "America/New_York" }));
+  must(await addJob(t.app, actor, jobId, { name: `${name} Tower`, gcId, trade: "electrical", timeZone: "America/New_York", noticeDays: null }));
   return { actor, jobId, extraId: must(await logExtra(t.app, actor, jobId, randomUUID(), lights)).id };
 }
 

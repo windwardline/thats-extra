@@ -6,8 +6,8 @@ import { nameSchema } from "@/lib/office/names";
 import { officeWrite, ok, refuse, type OfficeActor, type Result } from "@/lib/office/result";
 
 export type Trade = "electrical" | "hvac";
-export type JobInput = { name: string; gcId: string; trade: Trade; timeZone: string; noticeDays?: number | null };
-export type Job = JobInput & { noticeDays: number | null; id: string; gcName: string; closed: boolean };
+export type JobInput = { name: string; gcId: string; trade: Trade; timeZone: string; noticeDays: number | null };
+export type Job = JobInput & { id: string; gcName: string; closed: boolean };
 
 const jobSchema = z.object({
   name: nameSchema,
@@ -15,7 +15,7 @@ const jobSchema = z.object({
   trade: z.enum(["electrical", "hvac"]),
   timeZone: z.string().max(64).refine(isTimeZone),
   /** Days the contract allows for written notice. */
-  noticeDays: z.int().min(1).max(120).nullable().default(null),
+  noticeDays: z.int().min(1).max(120).nullable(),
 });
 
 /** A named zone, not an offset: an offset is wrong for half the year. */
