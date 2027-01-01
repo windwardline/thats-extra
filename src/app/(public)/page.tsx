@@ -40,15 +40,13 @@ export default function Home() {
           <div className="sheet-stack">
             <Sheet>
               <TicketHead company={SAMPLE_JOB.company} job={SAMPLE_JOB.job} number={SAMPLE_JOB.number} />
-              <dl className="mt-3 space-y-2.5">
-                <Written label="Extra work requested" large>
+              <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-2.5">
+                <Written label="Extra work requested" className="col-span-2" large>
                   {SAMPLE_EXTRA.request}
                 </Written>
-                <div className="grid grid-cols-2 gap-x-5 gap-y-2.5">
-                  <Written label="Asked for by">{SAMPLE_EXTRA.askedBy}</Written>
-                  <Written label="Where">{SAMPLE_EXTRA.location}</Written>
-                </div>
-                <Written label="Written down by">
+                <Written label="Asked for by">{SAMPLE_EXTRA.askedBy}</Written>
+                <Written label="Where">{SAMPLE_EXTRA.location}</Written>
+                <Written label="Written down by" className="col-span-2">
                   {SAMPLE_EXTRA.loggedBy}, {when(SAMPLE_LOGGED_AT)}
                 </Written>
               </dl>

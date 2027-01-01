@@ -65,21 +65,21 @@ export function OrderDocument({
         <dt className="text-fog">Job</dt>
         <dd className="break-words">{job}</dd>
       </dl>
-      <h2 className="mt-6 break-words font-display text-2xl font-bold leading-tight">{order.title || <span className="text-fog">No title yet</span>}</h2>
+      <h2 className="mt-6 break-after-avoid break-words font-display text-2xl font-bold leading-tight">{order.title || <span className="text-fog">No title yet</span>}</h2>
       {parts.map(([label, text]) => (
         <section key={label} className="mt-4">
-          <h3 className="text-base font-semibold">{label}</h3>
+          <h3 className="break-after-avoid text-base font-semibold">{label}</h3>
           <p className="mt-0.5 max-w-prose whitespace-pre-line break-words text-base leading-relaxed">{text}</p>
         </section>
       ))}
-      <p className="mt-5 flex flex-wrap items-baseline justify-between gap-3 border-y border-line py-3 text-base font-semibold">
+      <p className="mt-5 flex break-inside-avoid flex-wrap items-baseline justify-between gap-3 border-y border-line py-3 text-base font-semibold">
         Amount requested
         <span className="font-display text-2xl font-bold tabular-nums">
           {order.cents === null ? "To be priced" : formatMoney(order.cents)}
         </span>
       </p>
       <section className="mt-6 break-inside-avoid">
-        <h3 className="text-base font-semibold">Who asked for this work</h3>
+        <h3 className="break-after-avoid text-base font-semibold">Who asked for this work</h3>
         <p className="mt-1 max-w-prose break-words text-base leading-relaxed">
           {record.loggedBy} wrote down this request from {record.askedBy} on {formatWhen(record.loggedAt, timeZone)}
           {record.correctedAt ? `. The office corrected it on ${formatWhen(record.correctedAt, timeZone)}. It now reads` : null}:
