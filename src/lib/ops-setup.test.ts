@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { scramVerifier } from "../../scripts/ops/lib.mjs";
 import { setAppRole } from "../../scripts/ops/set-app-role.mjs";
 import { authSettings, setAuthConfig } from "../../scripts/ops/set-auth-config.mjs";
+import { linkReturn } from "@/lib/auth/supabase";
 import { SITE_URL } from "@/lib/site";
 
 const REF = "abcdefghijklmnopqrst";
@@ -162,7 +163,6 @@ describe("set-auth-config", () => {
       smtp_pass: "re_new",
       smtp_admin_email: "login@windwardline.com",
       smtp_sender_name: "That's Extra",
-      mailer_subjects_magic_link: "Your That's Extra sign-in link",
     });
     expect(m.keychain.get("resend-thats-extra-smtp")).toBe("re_new");
     expect(m.printed.join("\n")).not.toContain("re_");
@@ -193,6 +193,17 @@ describe("set-auth-config", () => {
     for (const part of ["color-scheme:light", 'bgcolor="#ffffff"', 'bgcolor="#f5a524"', "color:#0b0e13", "color:#555555"]) {
       expect(body).toContain(part);
     }
+  });
+
+  it("gives each email its own subject, so Gmail does not fold the button away", () => {
+    const subject = authSettings("k").mailer_subjects_magic_link;
+    const at = linkReturn("7f3a").length - 4;
+    expect(subject).toBe(
+      `Your That's Extra sign-in link{{ if eq (len .RedirectTo) ${at + 4} }} ({{ slice .RedirectTo ${at} }}){{ end }}`,
+    );
+    // Supabase makes the hash from the address and a six-digit code, so even four
+    // characters of it in a subject would leave about 15 codes to try.
+    expect(subject).not.toContain("Token");
   });
 
   it("fails when Supabase did not keep a setting", async () => {

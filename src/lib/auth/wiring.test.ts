@@ -57,7 +57,7 @@ const cookieFor = (secondsLeft: number) => ({
 });
 
 let answer: (path: string) => Response;
-let asked: { path: string; body: Record<string, unknown> }[];
+let asked: { path: string; returnTo: string | null; body: Record<string, unknown> }[];
 let t: TestDb;
 beforeAll(async () => {
   t = await createTestDb();
@@ -74,8 +74,8 @@ beforeEach(async () => {
   asked = [];
   answer = () => Response.json({});
   vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
-    const path = new URL(input instanceof Request ? input.url : input).pathname;
-    asked.push({ path, body: init?.body ? JSON.parse(String(init.body)) : {} });
+    const { pathname: path, searchParams } = new URL(input instanceof Request ? input.url : input);
+    asked.push({ path, returnTo: searchParams.get("redirect_to"), body: init?.body ? JSON.parse(String(init.body)) : {} });
     return answer(path);
   });
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -130,6 +130,16 @@ describe("asking for a link", () => {
     const { body } = asked[1];
     expect(body).toMatchObject({ email: OWNER, create_user: false });
     expect(body.code_challenge ?? null).toBeNull();
+  });
+
+  it("sends a new reference with each link, for the subject", async () => {
+    await sendLink(OWNER);
+    await sendLink(OWNER);
+    const [first, second] = [asked[1].returnTo, asked[3].returnTo];
+    for (const sent of [first, second]) {
+      expect(sent).toMatch(/^https:\/\/thats-extra\.windwardline\.com\/\?ref=[0-9a-f]{4}$/);
+    }
+    expect(first).not.toBe(second);
   });
 });
 

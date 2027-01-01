@@ -26,7 +26,8 @@ Redeploy after changing one.
    and sets every variable above except `GROQ_API_KEY`. It prints no secret.
 4. Run `scripts/ops/set-auth-config.mjs`. It turns public sign-up off, sets links to expire after 900 seconds,
    and sets the site address, the mail sender and the email. It shows each change and asks first. The link in
-   the email is `{SiteURL}/signin/confirm#{token hash}`. Wait 5 minutes before the first sign-in.
+   the email is `{SiteURL}/signin/confirm#{token hash}`. The subject ends in a
+   four-character reference, so Gmail does not group the emails and fold the button away. Wait 5 minutes before the first sign-in.
 5. Deploy, then check that `/api/health` answers 200 with `"database": "ok"`.
 
 ## Sign-in limits
