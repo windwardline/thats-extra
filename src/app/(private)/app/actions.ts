@@ -9,7 +9,7 @@ import { endSession } from "@/lib/auth/supabase";
 import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { explain, type FormState } from "@/lib/forms";
-import { addGc } from "@/lib/office/gcs";
+import { addGc, renameGc } from "@/lib/office/gcs";
 import { invitation } from "@/lib/office/invitation";
 import { addJob, setJobClosed, updateJob, type Job, type JobInput, type Trade } from "@/lib/office/jobs";
 import { TRADE_LABELS } from "@/lib/office/labels";
@@ -21,8 +21,8 @@ export async function createJob(form: FormData): Promise<FormState> {
   return saveJob(form, (actor, input) => addJob(getDb(), actor, String(form.get("id")), input));
 }
 
-export async function correctJob(jobId: string, form: FormData): Promise<FormState> {
-  return saveJob(form, (actor, input) => updateJob(getDb(), actor, jobId, input));
+export async function correctJob(jobId: string, seen: JobInput, form: FormData): Promise<FormState> {
+  return saveJob(form, (actor, input) => updateJob(getDb(), actor, jobId, seen, input));
 }
 
 async function saveJob(
@@ -70,6 +70,20 @@ function firstProblem(text: (name: string) => string): Problem | null {
   }
   if (!text("timeZone")) return { field: "timeZone", error: "Choose the job’s time zone." };
   return null;
+}
+
+export async function correctGc(gcId: string, seen: string, form: FormData): Promise<FormState> {
+  const name = String(form.get("gcName") ?? "");
+  const result = await attempt(async () => renameGc(getDb(), await requireOffice(), String(gcId), String(seen), name));
+  if (!result.ok) {
+    const error = explain(result.reason, {
+      invalid: "Enter the general contractor’s name, up to 120 characters.",
+      in_use: "That name is already on your list. To use it, choose it as the job’s general contractor.",
+    });
+    return result.reason === "invalid" || result.reason === "in_use" ? { field: "gcName", error } : { error };
+  }
+  refresh();
+  return { done: "Saved." };
 }
 
 export async function closeJob(jobId: string, closed: boolean): Promise<FormState> {

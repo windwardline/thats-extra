@@ -8,7 +8,8 @@ import { getDb } from "@/lib/db/client";
 import { draftInputSchema, draftWording, type Draft } from "@/lib/draft";
 import { officeMayDraft } from "@/lib/draft-limits";
 import { crewUrl, extraProblem, markSender, sent } from "@/lib/extras/actions-support";
-import { explain, type FormState, type SendAnswer } from "@/lib/forms";
+import type { NotesInput, Status } from "@/lib/extras/extras-shared";
+import { explain, NEW_LINK, type FormState, type SendAnswer } from "@/lib/forms";
 import { readDollars } from "@/lib/money";
 import { addBilling, strikeBilling, type BillingKind } from "@/lib/office/billing";
 import { saveChangeOrder, type Seen } from "@/lib/office/change-orders";
@@ -17,6 +18,8 @@ import { getJob } from "@/lib/office/jobs";
 import type { Refusal, Result } from "@/lib/office/result";
 
 const words = (form: FormData) => (name: string) => String(form.get(name) ?? "");
+/** When the link on the page was made. */
+const madeAt = (seen: number | null) => (typeof seen === "number" ? new Date(seen) : null);
 const AMOUNT = "Enter an amount in dollars, like 1,250 or 1250.50.";
 
 /** Runs a change, then shows the page as it now is. */
@@ -50,24 +53,24 @@ export async function logFromOffice(jobId: string, form: FormData): Promise<Form
   redirect(`/app/extras/${id}`);
 }
 
-export async function getLink(extraId: string): Promise<SendAnswer> {
+export async function getLink(extraId: string, seen: number | null): Promise<SendAnswer> {
   const result = await attempt<SendAnswer>(async () => {
     const actor = await requireOffice();
-    const made = await sendExtra(getDb(), actor, String(extraId), new Date());
+    const made = await sendExtra(getDb(), actor, String(extraId), madeAt(seen), new Date());
     if (!made.ok) return made;
     const { extra, token } = made.value;
     const job = await getJob(getDb(), actor, extra.jobId);
     await markSender(extra.jobId);
     return { ok: true, value: sent(token, extra, { company: actor.companyName, job: job?.name ?? "" }) };
   });
-  if (!result.ok) return { error: explain(result.reason) };
+  if (!result.ok) return { error: explain(result.reason, { changed: NEW_LINK }) };
   refresh();
   return result.value;
 }
 
-export async function newCrewLink(jobId: string): Promise<FormState> {
-  const result = await attempt(async () => makeCrewLink(getDb(), await requireOffice(), String(jobId)));
-  if (!result.ok) return { error: explain(result.reason) };
+export async function newCrewLink(jobId: string, seen: number | null): Promise<FormState> {
+  const result = await attempt(async () => makeCrewLink(getDb(), await requireOffice(), String(jobId), madeAt(seen)));
+  if (!result.ok) return { error: explain(result.reason, { changed: NEW_LINK }) };
   refresh();
   return { done: "Send this to your foreman. Copy it now: it is only shown once.", copy: crewUrl(result.value.token) };
 }
@@ -82,22 +85,26 @@ export async function correctRequest(extraId: string, seen: number, form: FormDa
   redirect(`/app/extras/${extraId}`);
 }
 
-export async function changeNotes(extraId: string, form: FormData): Promise<FormState> {
+export async function changeNotes(extraId: string, seen: NotesInput, form: FormData): Promise<FormState> {
   const text = words(form);
   const input = { labor: text("labor"), material: text("material"), started: form.get("started") === "on" };
-  const failed = await changed(async () => saveNotes(getDb(), await requireOffice(), String(extraId), input));
+  const failed = await changed(async () => saveNotes(getDb(), await requireOffice(), String(extraId), seen, input));
   return failed ?? { done: "Saved." };
 }
 
-export async function voidWithReason(extraId: string, form: FormData): Promise<FormState> {
-  return changed(async () => voidExtra(getDb(), await requireOffice(), String(extraId), String(form.get("reason") ?? "")), {
+export async function voidWithReason(
+  extraId: string,
+  seen: { version: number; status: Status },
+  form: FormData,
+): Promise<FormState> {
+  return changed(async () => voidExtra(getDb(), await requireOffice(), String(extraId), seen, String(form.get("reason") ?? "")), {
     invalid: "Write a reason, up to 500 characters.",
   });
 }
 
 export async function setNotice(extraId: string, form: FormData): Promise<FormState> {
   const day = words(form)("day") || "none";
-  const result = await attempt(async () => markNotice(getDb(), await requireOffice(), String(extraId), day, new Date()));
+  const result = await attempt(async () => markNotice(getDb(), await requireOffice(), String(extraId), null, day, new Date()));
   if (!result.ok) {
     return result.reason === "invalid" ? { field: "day", error: "Choose a day up to today." } : { error: explain(result.reason) };
   }
@@ -105,8 +112,8 @@ export async function setNotice(extraId: string, form: FormData): Promise<FormSt
   return null;
 }
 
-export async function clearNotice(extraId: string): Promise<FormState> {
-  return changed(async () => markNotice(getDb(), await requireOffice(), String(extraId), null, new Date()));
+export async function clearNotice(extraId: string, seen: string): Promise<FormState> {
+  return changed(async () => markNotice(getDb(), await requireOffice(), String(extraId), String(seen), null, new Date()));
 }
 
 export async function addEntry(extraId: string, form: FormData): Promise<FormState> {
@@ -144,7 +151,6 @@ export async function saveOrder(
   };
   const failed = await changed(async () => saveChangeOrder(getDb(), await requireOffice(), String(extraId), seen, input), {
     invalid: "Something is too long. Shorten it, then save again.",
-    changed: "Someone else saved this while you had it open. Copy what you want to keep, then reload the page.",
   });
   return failed ?? { done: "Saved." };
 }

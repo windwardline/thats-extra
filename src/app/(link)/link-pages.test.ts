@@ -52,7 +52,7 @@ beforeEach(async () => {
   actor = { kind: "office", email, userId: user.id, companyId };
   const gcId = must(await addGc(t.app, actor, "Harbor")).id;
   jobId = must(await addJob(t.app, actor, randomUUID(), { name: "Midtown", gcId, trade: "hvac", timeZone: "America/New_York", noticeDays: null })).id;
-  crew = must(await makeCrewLink(t.app, actor, jobId)).token;
+  crew = must(await makeCrewLink(t.app, actor, jobId, null)).token;
 });
 
 const form = (fields: Record<string, string> = {}) => {

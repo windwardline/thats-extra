@@ -67,6 +67,8 @@ export function describe({ kind, detail }: Pick<HistoryLine, "kind" | "detail">)
       return "Added the job";
     case "job_changed":
       return `Changed ${jobChanges(detail)}`;
+    case "gc_renamed":
+      return `Corrected the general contractor’s name from ${text(detail.from)} to ${text(detail.to)}`;
     case "job_closed":
       return "Closed the job";
     case "job_reopened":

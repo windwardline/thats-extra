@@ -37,7 +37,7 @@ export function RecordForm({
   const { state, pending, onSubmit } = useSave<FormState>(action, undefined, { keep });
   const failed = state && "error" in state ? state : null;
   return (
-    <form onSubmit={onSubmit} method="post" noValidate>
+    <form onSubmit={onSubmit} method="post" noValidate autoComplete="off">
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(({ name, label, value, kind = "line", options, rows = 3, maxLength, half }) => {
           const id = `${base}-${name}`;

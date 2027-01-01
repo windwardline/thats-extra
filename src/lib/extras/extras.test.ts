@@ -11,7 +11,7 @@ import { addBilling, exportRows, listBilling, strikeBilling, summarizeJobs, tota
 import { getChangeOrder, isOutOfDate, saveChangeOrder } from "@/lib/office/change-orders";
 import { createCompany, setSuspended } from "@/lib/office/companies";
 import { toCsv } from "@/lib/office/export";
-import { getExtra, listExtras, logExtra, makeCrewLink, markNotice, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
+import { crewLinkSince, getExtra, listExtras, logExtra, makeCrewLink, markNotice, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
 import { describe as describeLine } from "@/lib/office/history";
 import { addGc } from "@/lib/office/gcs";
 import { addJob, setJobClosed, updateJob } from "@/lib/office/jobs";
@@ -53,7 +53,7 @@ async function company() {
   const gc = must(await addGc(t.app, actor, "Harbor Builders"));
   const job = async (name: string) => {
     const made = must(await addJob(t.app, actor, randomUUID(), { name, gcId: gc.id, trade: "electrical", timeZone: "America/New_York", noticeDays: null }));
-    return { ...made, crew: must(await makeCrewLink(t.app, actor, made.id)).token };
+    return { ...made, crew: must(await makeCrewLink(t.app, actor, made.id, null)).token };
   };
   return { actor, job };
 }
@@ -85,7 +85,7 @@ describe("from the ask to the answer", () => {
     const again = await answerConfirmation(t.app, sent.token, { ...yes, answer: "disputed", reason: "No", name: "Other" }, later(1));
     expect(again).toMatchObject({ ok: true, value: { answer: "confirmed", name: "Sam Ortiz" } });
     expect((await kinds(actor, sent.extra.id)).filter((k) => k === "extra_answered")).toHaveLength(1);
-    expect(await sendExtra(t.app, actor, sent.extra.id, NOW)).toEqual({ ok: false, reason: "answered" });
+    expect(await sendExtra(t.app, actor, sent.extra.id, sent.extra.linkMadeAt, NOW)).toEqual({ ok: false, reason: "answered" });
   });
 
   it("needs a reason to dispute, and a name to answer", async () => {
@@ -163,7 +163,7 @@ describe("links that stop working", () => {
   it("a replaced crew link looks like one that never existed", async () => {
     const { actor, job } = await company();
     const one = await job("One");
-    must(await makeCrewLink(t.app, actor, one.id));
+    must(await makeCrewLink(t.app, actor, one.id, await crewLinkSince(t.app, actor, one.id)));
     expect(await crewView(t.app, one.crew)).toBeNull();
     expect(await crewView(t.app, newToken())).toBeNull();
     expect(await crewView(t.app, "../../etc")).toBeNull();
@@ -232,7 +232,7 @@ describe("the office", () => {
     expect(answers).toHaveLength(1);
     // They keep the receipt for what they agreed to.
     expect((await viewConfirmation(t.app, sent.token, NOW)).state).toBe("answered");
-    expect((await sendExtra(t.app, actor, sent.extra.id, NOW)).ok).toBe(true);
+    expect((await sendExtra(t.app, actor, sent.extra.id, sent.extra.linkMadeAt, NOW)).ok).toBe(true);
   });
 
   it("one correction does not undo another made while the page was open", async () => {
@@ -264,20 +264,59 @@ describe("the office", () => {
     const { actor, job } = await company();
     const sent = must(await logFromCrew(t.app, (await job("One")).crew, randomUUID(), lights, NOW));
     must(await answerConfirmation(t.app, sent.token, yes, NOW));
-    const saved = must(await saveNotes(t.app, actor, sent.extra.id, { labor: "9 hours", material: "", started: true }));
+    const saved = must(await saveNotes(t.app, actor, sent.extra.id, sent.extra, { labor: "9 hours", material: "", started: true }));
     expect(saved).toMatchObject({ labor: "9 hours", status: "confirmed", version: 1 });
+  });
+
+  it("refuses job notes from a page that missed someone else's, and keeps the first", async () => {
+    const { actor, job } = await company();
+    const extra = must(await logExtra(t.app, actor, (await job("One")).id, randomUUID(), lights));
+    const first = { labor: "9 hours", material: "", started: true };
+    must(await saveNotes(t.app, actor, extra.id, extra, first));
+    must(await saveNotes(t.app, actor, extra.id, extra, first));
+    expect(await saveNotes(t.app, actor, extra.id, extra, { ...first, material: "Two fixtures" })).toEqual({ ok: false, reason: "changed" });
+    expect((await getExtra(t.app, actor, extra.id))?.extra).toMatchObject(first);
+    must(await saveNotes(t.app, actor, extra.id, { ...first, labor: " 9 hours\r\n" }, { ...first, material: "Two fixtures" }));
   });
 
   it("voids an extra, which stops its link and every later change", async () => {
     const { actor, job } = await company();
     const one = await job("One");
     const sent = must(await logFromCrew(t.app, one.crew, randomUUID(), lights, NOW));
-    must(await voidExtra(t.app, actor, sent.extra.id, "Logged twice"));
+    must(await voidExtra(t.app, actor, sent.extra.id, sent.extra, "Logged twice"));
     expect((await viewConfirmation(t.app, sent.token, NOW)).state).toBe("replaced");
     const refused = { ok: false, reason: "void" };
     expect(await resendFromCrew(t.app, one.crew, sent.extra.id, "Dana", NOW)).toEqual(refused);
     expect(await reviseExtra(t.app, actor, sent.extra.id, 1, { ...lights, request: "x" })).toEqual(refused);
     expect(await addBilling(t.app, actor, sent.extra.id, randomUUID(), { kind: "paid", cents: 1, dated: "2026-12-31", note: "" })).toEqual(refused);
+  });
+
+  it("does not void an extra that was answered after the page was opened", async () => {
+    const { actor, job } = await company();
+    const sent = must(await logFromCrew(t.app, (await job("One")).crew, randomUUID(), lights, NOW));
+    must(await answerConfirmation(t.app, sent.token, yes, NOW));
+    expect(await voidExtra(t.app, actor, sent.extra.id, sent.extra, "No answer")).toEqual({ ok: false, reason: "changed" });
+    expect((await getExtra(t.app, actor, sent.extra.id))?.extra.status).toBe("confirmed");
+  });
+
+  it("does not stop a link the page did not show", async () => {
+    const { actor, job } = await company();
+    const one = await job("One");
+    const { id } = must(await logExtra(t.app, actor, one.id, randomUUID(), lights));
+    const first = must(await sendExtra(t.app, actor, id, null, NOW));
+    const refused = { ok: false, reason: "changed" };
+    expect(await sendExtra(t.app, actor, id, null, NOW)).toEqual(refused);
+    expect((await viewConfirmation(t.app, first.token, NOW)).state).toBe("open");
+    expect(await makeCrewLink(t.app, actor, one.id, null)).toEqual(refused);
+    must(await logFromCrew(t.app, one.crew, randomUUID(), lights, NOW));
+
+    // Two pages show the first link. The second to replace it would stop the new one.
+    const second = must(await sendExtra(t.app, actor, id, first.extra.linkMadeAt, NOW));
+    expect(await sendExtra(t.app, actor, id, first.extra.linkMadeAt, NOW)).toEqual(refused);
+    expect((await viewConfirmation(t.app, second.token, NOW)).state).toBe("open");
+    const since = await crewLinkSince(t.app, actor, one.id);
+    must(await makeCrewLink(t.app, actor, one.id, since));
+    expect(await makeCrewLink(t.app, actor, one.id, since)).toEqual(refused);
   });
 
   it("numbers extras within a job", async () => {
@@ -335,7 +374,7 @@ describe("billing", () => {
     expect(csv).toContain("submitted,1250.50,,");
     expect(csv).toContain("not sent");
     // A voided extra keeps its row, but the amounts still add up to the page's.
-    must(await voidExtra(t.app, actor, extra.id, "Twice"));
+    must(await voidExtra(t.app, actor, extra.id, extra, "Twice"));
     expect(toCsv(await exportRows(t.app, actor))).not.toContain("1250.50");
   });
 });
@@ -344,33 +383,43 @@ describe("written notice", () => {
   it("takes a day up to today on the job, once, and can be taken back", async () => {
     const { actor, job } = await company();
     const one = await job("One");
-    must(await updateJob(t.app, actor, one.id, { name: one.name, gcId: one.gcId, trade: one.trade, timeZone: one.timeZone, noticeDays: 7 }));
+    must(await updateJob(t.app, actor, one.id, one, { name: one.name, gcId: one.gcId, trade: one.trade, timeZone: one.timeZone, noticeDays: 7 }));
     const { id } = must(await logExtra(t.app, actor, one.id, randomUUID(), lights));
     expect((await listExtras(t.app, actor, one.id))[0]).toMatchObject({ noticeDays: 7, noticeSentOn: null, job: "One", priced: null });
 
     // 3 AM in London is still the evening before in New York.
     const late = new Date("2027-01-06T03:00:00Z");
     for (const day of ["2027-01-06", "soon"]) {
-      expect(await markNotice(t.app, actor, id, day, late)).toEqual({ ok: false, reason: "invalid" });
+      expect(await markNotice(t.app, actor, id, null, day, late)).toEqual({ ok: false, reason: "invalid" });
     }
-    expect(must(await markNotice(t.app, actor, id, "2027-01-05", late)).noticeSentOn).toBe("2027-01-05");
-    must(await markNotice(t.app, actor, id, "2027-01-05", later(20)));
+    expect(must(await markNotice(t.app, actor, id, null, "2027-01-05", late)).noticeSentOn).toBe("2027-01-05");
+    must(await markNotice(t.app, actor, id, null, "2027-01-05", later(20)));
     expect((await kinds(actor, id)).filter((k) => k === "notice_sent")).toHaveLength(1);
     expect(describeLine((await getExtra(t.app, actor, id))!.history.at(-1)!)).toBe("Marked notice as sent, Jan 5, 2027");
     expect(toCsv(await exportRows(t.app, actor))).toContain("2027-01-05");
 
-    expect(must(await markNotice(t.app, actor, id, null, late)).noticeSentOn).toBeNull();
+    expect(must(await markNotice(t.app, actor, id, "2027-01-05", null, late)).noticeSentOn).toBeNull();
     expect((await kinds(actor, id)).at(-1)).toBe("notice_cleared");
 
-    must(await voidExtra(t.app, actor, id, "Logged twice"));
-    expect(await markNotice(t.app, actor, id, "2027-01-05", late)).toEqual({ ok: false, reason: "void" });
+    must(await voidExtra(t.app, actor, id, { version: 1, status: "not_sent" }, "Logged twice"));
+    expect(await markNotice(t.app, actor, id, null, "2027-01-05", late)).toEqual({ ok: false, reason: "void" });
+  });
+
+  it("is not replaced or taken back from a page that shows another date", async () => {
+    const { actor, job } = await company();
+    const { id } = must(await logExtra(t.app, actor, (await job("One")).id, randomUUID(), lights));
+    must(await markNotice(t.app, actor, id, null, "2027-01-02", later(20)));
+    const refused = { ok: false, reason: "changed" };
+    expect(await markNotice(t.app, actor, id, null, "2027-01-03", later(20))).toEqual(refused);
+    expect(await markNotice(t.app, actor, id, "2027-01-01", null, later(20))).toEqual(refused);
+    expect((await getExtra(t.app, actor, id))?.extra.noticeSentOn).toBe("2027-01-02");
   });
 
   it("refuses a number of days no contract would have", async () => {
     const { actor, job } = await company();
     const { name, gcId, trade, timeZone, id } = await job("One");
     for (const noticeDays of [0, 121, 2.5]) {
-      expect(await updateJob(t.app, actor, id, { name, gcId, trade, timeZone, noticeDays })).toEqual({ ok: false, reason: "invalid" });
+      expect(await updateJob(t.app, actor, id, { name, gcId, trade, timeZone, noticeDays: null }, { name, gcId, trade, timeZone, noticeDays })).toEqual({ ok: false, reason: "invalid" });
     }
   });
 });
@@ -395,7 +444,7 @@ describe("the change order", () => {
     expect(await stale()).toBe(true);
     must(await saveChangeOrder(t.app, actor, id, { version: 2, status: "not_sent", savedAt: await savedAt() }, order));
     expect(await stale()).toBe(false);
-    const next = must(await sendExtra(t.app, actor, id, NOW));
+    const next = must(await sendExtra(t.app, actor, id, null, NOW));
     must(await answerConfirmation(t.app, next.token, { ...yes, answer: "disputed", reason: "No" }, NOW));
     expect(await stale()).toBe(true);
     expect(await getChangeOrder(t.app, actor, id)).toMatchObject(order);

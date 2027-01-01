@@ -1,10 +1,11 @@
 import { asOwner, isId } from "@/lib/db/scope";
 import type { Db } from "@/lib/db/types";
 import { addEvent } from "@/lib/office/events";
+import type { OfficeUser } from "@/lib/office/people";
 import { nameSchema } from "@/lib/office/names";
 import { ok, refuse, type OwnerActor, type Result } from "@/lib/office/result";
 
-export type Company = { id: string; name: string; suspended: boolean; officeUsers: string[] };
+export type Company = { id: string; name: string; suspended: boolean; officeUsers: OfficeUser[] };
 
 /** The actor is here so that only a signed-in owner can be passed. */
 export function listCompanies(db: Db, actor: OwnerActor): Promise<Company[]> {
@@ -12,7 +13,8 @@ export function listCompanies(db: Db, actor: OwnerActor): Promise<Company[]> {
   return asOwner(db, (tx) =>
     tx.query<Company>(
       `select c.id, c.name, c.suspended_at is not null as suspended,
-              coalesce(array_agg(u.email order by u.email) filter (where u.id is not null), '{}') as "officeUsers"
+              coalesce(json_agg(json_build_object('id', u.id, 'email', u.email) order by u.email)
+                         filter (where u.id is not null), '[]') as "officeUsers"
          from companies c
          left join office_users u on u.company_id = c.id and u.removed_at is null
         group by c.id
@@ -43,6 +45,31 @@ export async function createCompany(
     }
     const same = await tx.query("select 1 from companies where id = $1 and name = $2", [input.id, name.data]);
     return same.length ? ok({ id: input.id }) : refuse("already_added");
+  });
+}
+
+/** `seen` is the name the page showed. Answers already given keep the name they were given to. */
+export async function renameCompany(
+  db: Db,
+  actor: OwnerActor,
+  companyId: string,
+  seen: string,
+  input: string,
+): Promise<Result<null>> {
+  const name = nameSchema.safeParse(input);
+  if (!name.success) return refuse("invalid");
+  if (!isId(companyId)) return refuse("not_found");
+  return asOwner(db, async (tx) => {
+    const [company] = await tx.query<{ name: string }>(
+      "select name from companies where id = $1 for no key update",
+      [companyId],
+    );
+    if (!company) return refuse("not_found");
+    if (company.name === name.data) return ok(null);
+    if (company.name !== seen) return refuse("changed");
+    await tx.query("update companies set name = $2 where id = $1", [companyId, name.data]);
+    await addEvent(tx, actor, { companyId, kind: "company_renamed", detail: { from: company.name, to: name.data } });
+    return ok(null);
   });
 }
 

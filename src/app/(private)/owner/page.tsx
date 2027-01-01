@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { addCompany, inviteToCompany, pauseCompany } from "@/app/(private)/owner/actions";
+import { addCompany, correctCompany, inviteToCompany, pauseCompany, removeFromCompany } from "@/app/(private)/owner/actions";
 import { ActionButton } from "@/components/action-button";
 import { FieldForm } from "@/components/field-form";
 import { PrivateHeader } from "@/components/private-header";
+import { RecordForm } from "@/components/record-form";
 import { Badge, Card, Container, SkipLink } from "@/components/ui";
 import { requireOwner } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
@@ -48,10 +49,21 @@ export default async function OwnerPage() {
                     />
                   </div>
                   {company.officeUsers.length ? (
-                    <ul className="my-4 space-y-1 text-sm text-bright">
-                      {company.officeUsers.map((email) => (
-                        <li key={email} className="break-all">
-                          {email}
+                    <ul className="my-4 divide-y divide-line border-y border-line">
+                      {company.officeUsers.map(({ id, email }) => (
+                        <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                          <span className="min-w-0 break-all text-sm text-bright">{email}</span>
+                          <ActionButton
+                            action={removeFromCompany.bind(null, company.id, id)}
+                            label="Remove"
+                            name={email}
+                            ask={{
+                              title: `Remove ${email}?`,
+                              body: `They lose access right away, but records they added stay. A crew link they have works until the office replaces it.${
+                                company.officeUsers.length === 1 ? ` Nobody else at ${company.name} has access.` : ""
+                              }`,
+                            }}
+                          />
                         </li>
                       ))}
                     </ul>
@@ -66,6 +78,19 @@ export default async function OwnerPage() {
                     button="Add"
                     maxLength={254}
                   />
+                  <details className="mt-2">
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-bright underline underline-offset-4">
+                      Correct the name {company.name}
+                    </summary>
+                    <div className="mt-2">
+                      <RecordForm
+                        action={correctCompany.bind(null, company.id, company.name)}
+                        button="Save the name"
+                        keep
+                        fields={[{ name: "name", label: "Company name", value: company.name, maxLength: 120 }]}
+                      />
+                    </div>
+                  </details>
                 </Card>
               </li>
             ))}

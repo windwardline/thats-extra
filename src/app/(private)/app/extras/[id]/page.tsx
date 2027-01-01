@@ -5,6 +5,7 @@ import { addEntry, changeNotes, clearNotice, getLink, setNotice, strikeEntry, vo
 import { ActionButton } from "@/components/action-button";
 import { HistoryList } from "@/components/history-list";
 import { OfficeFrame } from "@/components/office-frame";
+import { NotesForm } from "@/components/notes-form";
 import { OfficeSend } from "@/components/office-send";
 import { RecordForm } from "@/components/record-form";
 import { AnswerStamp, Sheet, StatusMark, TicketHead, VoidStamp, Written } from "@/components/ticket";
@@ -93,7 +94,7 @@ export default async function ExtraPage({ params }: Props) {
 
       {live ? (
         <div className="mt-5 space-y-4">
-          {unanswered ? <OfficeSend make={getLink.bind(null, extra.id)} again={extra.status === "waiting"} /> : null}
+          {unanswered ? <OfficeSend make={getLink.bind(null, extra.id, extra.linkMadeAt?.getTime() ?? null)} again={extra.status === "waiting"} /> : null}
           <div className="flex flex-wrap gap-2">
             {extra.status === "disputed" ? [correct, write] : [write, correct]}
           </div>
@@ -112,7 +113,7 @@ export default async function ExtraPage({ params }: Props) {
               : `${noticeWords(due!, today)}. This job allows ${job.noticeDays} ${job.noticeDays === 1 ? "day" : "days"} from when the work was logged. Check how your contract counts them.`}
           </p>
           {extra.noticeSentOn ? (
-            <ActionButton action={clearNotice.bind(null, extra.id)} label="Take that back" />
+            <ActionButton action={clearNotice.bind(null, extra.id, extra.noticeSentOn)} label="Take that back" />
           ) : (
             <div className="max-w-xs">
               <RecordForm
@@ -187,15 +188,9 @@ export default async function ExtraPage({ params }: Props) {
         <p className="mb-3 mt-1 text-sm text-fog">The page the superintendent answers doesn’t show these. They start off the labor and material on the change order.</p>
         {live ? (
           <div className="max-w-xl">
-            <RecordForm
-              action={changeNotes.bind(null, extra.id)}
-              button="Save notes"
-              keep
-              fields={[
-                { name: "labor", label: "Crew and hours", kind: "lines", rows: 2, value: extra.labor, maxLength: LIMITS.labor },
-                { name: "material", label: "Material", kind: "lines", rows: 2, value: extra.material, maxLength: LIMITS.material },
-                { name: "started", label: "Work has started", kind: "check", value: extra.started ? "on" : "" },
-              ]}
+            <NotesForm
+              notes={{ labor: extra.labor, material: extra.material, started: extra.started }}
+              save={changeNotes.bind(null, extra.id)}
             />
           </div>
         ) : (
@@ -214,7 +209,7 @@ export default async function ExtraPage({ params }: Props) {
             <div className="mt-2 max-w-xl">
               <p className="mb-3 text-sm leading-relaxed text-bright">Its link stops, and it can’t be changed again. The record stays.</p>
               <RecordForm
-                action={voidWithReason.bind(null, extra.id)}
+                action={voidWithReason.bind(null, extra.id, { version: extra.version, status: extra.status })}
                 button="Void it"
                 fields={[{ name: "reason", label: "Why?", maxLength: LIMITS.reason }]}
               />

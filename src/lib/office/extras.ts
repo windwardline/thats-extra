@@ -94,13 +94,22 @@ export function logExtra(db: Db, actor: OfficeActor, jobId: string, id: string, 
   return officeWrite(db, actor, (tx) => insertExtra(tx, actor, jobId, id, input));
 }
 
+/** Whether the link there is now is the one the page showed. Another would be stopped unseen. */
+const sameLink = (now: Date | null, seen: Date | null): boolean => now?.getTime() === seen?.getTime();
+
 export function sendExtra(
   db: Db,
   actor: OfficeActor,
   id: string,
+  /** When the link the page showed was made, or null. */
+  seen: Date | null,
   now: Date,
 ): Promise<Result<{ token: string; extra: Extra }>> {
-  return officeWrite(db, actor, (tx) => makeConfirmation(tx, actor, id, now));
+  return officeWrite(db, actor, async (tx) => {
+    const extra = await lockExtra(tx, actor.companyId, id);
+    if (extra?.status === "waiting" && !sameLink(extra.linkMadeAt, seen)) return refuse("changed");
+    return makeConfirmation(tx, actor, id, now);
+  });
 }
 
 /** Changes one extra that is not void, holding it until the change is saved. */
@@ -153,12 +162,22 @@ export async function reviseExtra(
 }
 
 /** Job notes are the company's own, so changing them needs no new answer. */
-export async function saveNotes(db: Db, actor: OfficeActor, id: string, input: NotesInput): Promise<Result<Extra>> {
+export async function saveNotes(
+  db: Db,
+  actor: OfficeActor,
+  id: string,
+  /** The notes the form was opened with. */
+  seen: NotesInput,
+  input: NotesInput,
+): Promise<Result<Extra>> {
   const parsed = notesSchema.safeParse(input);
-  if (!parsed.success) return refuse("invalid");
+  const from = notesSchema.safeParse(seen);
+  if (!parsed.success || !from.success) return refuse("invalid");
   const { labor, material, started } = parsed.data;
   return change(db, actor, id, "notes_changed", async (tx, before) => {
     if (before.labor === labor && before.material === material && before.started === started) return null;
+    const { labor: l, material: m, started: s } = from.data;
+    if (before.labor !== l || before.material !== m || before.started !== s) return "changed";
     await tx.query("update extras set labor = $3, material = $4, started = $5 where company_id = $1 and id = $2", [
       actor.companyId,
       id,
@@ -170,10 +189,18 @@ export async function saveNotes(db: Db, actor: OfficeActor, id: string, input: N
   });
 }
 
-export async function voidExtra(db: Db, actor: OfficeActor, id: string, why: string): Promise<Result<Extra>> {
+/** It can't be undone, so it is refused when the extra was corrected, sent or answered after the page was opened. */
+export async function voidExtra(
+  db: Db,
+  actor: OfficeActor,
+  id: string,
+  seen: Pick<Extra, "version" | "status">,
+  why: string,
+): Promise<Result<Extra>> {
   const reason = reasonSchema.safeParse(why);
   if (!reason.success) return refuse("invalid");
-  return change(db, actor, id, "extra_voided", async (tx) => {
+  return change(db, actor, id, "extra_voided", async (tx, before) => {
+    if (before.version !== seen.version || before.status !== seen.status) return "changed";
     await revokeLinks(tx, actor.companyId, id);
     await tx.query("update extras set status = 'void', void_reason = $3 where company_id = $1 and id = $2", [
       actor.companyId,
@@ -185,10 +212,19 @@ export async function voidExtra(db: Db, actor: OfficeActor, id: string, why: str
 }
 
 /** Records the day written notice went to the GC, up to today on the job, or takes it back with null. */
-export function markNotice(db: Db, actor: OfficeActor, id: string, day: string | null, now: Date): Promise<Result<Extra>> {
+export function markNotice(
+  db: Db,
+  actor: OfficeActor,
+  id: string,
+  /** The day the page showed, or null. */
+  seen: string | null,
+  day: string | null,
+  now: Date,
+): Promise<Result<Extra>> {
   return change(db, actor, id, day ? "notice_sent" : "notice_cleared", async (tx, before) => {
     if (day !== null && !z.iso.date().safeParse(day).success) return "invalid";
     if (before.noticeSentOn === day) return null;
+    if (before.noticeSentOn !== seen) return "changed";
     const [job] = await tx.query<{ timeZone: string }>(
       `select time_zone as "timeZone" from jobs where company_id = $1 and id = $2`,
       [actor.companyId, before.jobId],
@@ -212,7 +248,13 @@ export async function crewLinkSince(db: Db, actor: OfficeActor, jobId: string): 
 }
 
 /** Makes the job's crew link and stops the one before it. */
-export function makeCrewLink(db: Db, actor: OfficeActor, jobId: string): Promise<Result<{ token: string }>> {
+export function makeCrewLink(
+  db: Db,
+  actor: OfficeActor,
+  jobId: string,
+  /** When the link the page showed was made, or null. */
+  seen: Date | null,
+): Promise<Result<{ token: string }>> {
   return officeWrite(db, actor, async (tx) => {
     if (!isId(jobId)) return refuse("not_found");
     const [job] = await tx.query<{ closed: boolean }>(
@@ -221,6 +263,11 @@ export function makeCrewLink(db: Db, actor: OfficeActor, jobId: string): Promise
     );
     if (!job) return refuse("not_found");
     if (job.closed) return refuse("closed");
+    const [link] = await tx.query<{ at: Date }>(
+      "select created_at as at from crew_links where company_id = $1 and job_id = $2 and revoked_at is null",
+      [actor.companyId, jobId],
+    );
+    if (link && !sameLink(link.at, seen)) return refuse("changed");
     await tx.query(
       "update crew_links set revoked_at = clock_timestamp() where company_id = $1 and job_id = $2 and revoked_at is null",
       [actor.companyId, jobId],

@@ -45,7 +45,7 @@ price or change a contract, and the page says so above the button.
 | `/j/[token]` | A foreman: log an extra and send it |
 | `/c/[token]` | A superintendent: confirm or dispute one extra |
 | `/app` | An office: jobs, extras, change orders, billing, people, spreadsheet download |
-| `/owner` | Whoever runs the site: companies and invitations |
+| `/owner` | Whoever runs the site: companies and who has access |
 | `/signin` | Sign-in by emailed link |
 | `/api/health` | Whether production can reach its model and database: 200, or 503 naming what failed |
 

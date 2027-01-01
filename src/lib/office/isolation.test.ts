@@ -29,10 +29,12 @@ const NOT_FOR_OFFICES = [
   "refuse",
   "officeWrite",
   "addEvent", // runs only inside a change made by one of the others
-  "listCompanies", // these four take an OwnerActor
+  "listCompanies", // these six take an OwnerActor
   "createCompany",
   "setSuspended",
+  "renameCompany",
   "inviteFromOwner",
+  "removeFromOwner",
 ];
 
 const owner: OwnerActor = { kind: "owner", email: "owner@example.com" };
@@ -66,7 +68,7 @@ async function side(name: string): Promise<Side> {
   const entryId = randomUUID();
   await billing.addBilling(t.app, actor, extra.value.id, entryId, entry);
   await changeOrders.saveChangeOrder(t.app, actor, extra.value.id, { version: 1, status: "not_sent", savedAt: null }, order);
-  await extras.makeCrewLink(t.app, actor, job.value.id);
+  await extras.makeCrewLink(t.app, actor, job.value.id, null);
   return { actor, gc: gc.value, job: job.value, extra: extra.value, entryId };
 }
 
@@ -111,6 +113,9 @@ const cases: Record<string, () => Promise<void>> = {
     expect(same.ok && same.value.id !== b.gc.id).toBe(true);
     await t.admin.transaction((tx) => tx.query("delete from gcs where company_id = $1 and id <> $2", [a.actor.companyId, a.gc.id]));
   },
+  renameGc: async () => {
+    expect(await gcs.renameGc(t.app, a.actor, b.gc.id, b.gc.name, "Taken")).toEqual(refused);
+  },
   listJobs: async () => {
     expect(await jobs.listJobs(t.app, a.actor)).toEqual([a.job]);
   },
@@ -125,8 +130,8 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await jobs.addJob(t.app, a.actor, randomUUID(), { ...input(), gcId: b.gc.id })).toEqual(refused);
   },
   updateJob: async () => {
-    expect(await jobs.updateJob(t.app, a.actor, b.job.id, input())).toEqual(refused);
-    expect(await jobs.updateJob(t.app, a.actor, a.job.id, { ...input(), gcId: b.gc.id })).toEqual(refused);
+    expect(await jobs.updateJob(t.app, a.actor, b.job.id, b.job, input())).toEqual(refused);
+    expect(await jobs.updateJob(t.app, a.actor, a.job.id, a.job, { ...input(), gcId: b.gc.id })).toEqual(refused);
   },
   setJobClosed: async () => {
     expect(await jobs.setJobClosed(t.app, a.actor, b.job.id, true)).toEqual(refused);
@@ -143,25 +148,25 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await extras.logExtra(t.app, a.actor, a.job.id, b.extra.id, logged("A"))).toEqual(refused);
   },
   sendExtra: async () => {
-    expect(await extras.sendExtra(t.app, a.actor, b.extra.id, new Date())).toEqual(refused);
+    expect(await extras.sendExtra(t.app, a.actor, b.extra.id, null, new Date())).toEqual(refused);
   },
   reviseExtra: async () => {
     expect(await extras.reviseExtra(t.app, a.actor, b.extra.id, 1, logged("A"))).toEqual(refused);
   },
   saveNotes: async () => {
-    expect(await extras.saveNotes(t.app, a.actor, b.extra.id, { labor: "x", material: "", started: true })).toEqual(refused);
+    expect(await extras.saveNotes(t.app, a.actor, b.extra.id, b.extra, { labor: "x", material: "", started: true })).toEqual(refused);
   },
   voidExtra: async () => {
-    expect(await extras.voidExtra(t.app, a.actor, b.extra.id, "Because")).toEqual(refused);
+    expect(await extras.voidExtra(t.app, a.actor, b.extra.id, b.extra, "Because")).toEqual(refused);
   },
   markNotice: async () => {
-    expect(await extras.markNotice(t.app, a.actor, b.extra.id, "2026-01-05", new Date())).toEqual(refused);
+    expect(await extras.markNotice(t.app, a.actor, b.extra.id, null, "2026-01-05", new Date())).toEqual(refused);
   },
   crewLinkSince: async () => {
     expect(await extras.crewLinkSince(t.app, a.actor, b.job.id)).toBeNull();
   },
   makeCrewLink: async () => {
-    expect(await extras.makeCrewLink(t.app, a.actor, b.job.id)).toEqual(refused);
+    expect(await extras.makeCrewLink(t.app, a.actor, b.job.id, null)).toEqual(refused);
   },
   listBilling: async () => {
     expect(await billing.listBilling(t.app, a.actor, b.extra.id)).toEqual([]);
