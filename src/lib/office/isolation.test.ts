@@ -29,10 +29,11 @@ const NOT_FOR_OFFICES = [
   "refuse",
   "officeWrite",
   "addEvent", // runs only inside a change made by one of the others
-  "listCompanies", // these four take an OwnerActor
+  "listCompanies", // these five take an OwnerActor
   "createCompany",
   "setSuspended",
   "inviteFromOwner",
+  "removeFromOwner",
 ];
 
 const owner: OwnerActor = { kind: "owner", email: "owner@example.com" };
@@ -111,6 +112,9 @@ const cases: Record<string, () => Promise<void>> = {
     expect(same.ok && same.value.id !== b.gc.id).toBe(true);
     await t.admin.transaction((tx) => tx.query("delete from gcs where company_id = $1 and id <> $2", [a.actor.companyId, a.gc.id]));
   },
+  renameGc: async () => {
+    expect(await gcs.renameGc(t.app, a.actor, b.gc.id, b.gc.name, "Taken")).toEqual(refused);
+  },
   listJobs: async () => {
     expect(await jobs.listJobs(t.app, a.actor)).toEqual([a.job]);
   },
@@ -125,8 +129,8 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await jobs.addJob(t.app, a.actor, randomUUID(), { ...input(), gcId: b.gc.id })).toEqual(refused);
   },
   updateJob: async () => {
-    expect(await jobs.updateJob(t.app, a.actor, b.job.id, input())).toEqual(refused);
-    expect(await jobs.updateJob(t.app, a.actor, a.job.id, { ...input(), gcId: b.gc.id })).toEqual(refused);
+    expect(await jobs.updateJob(t.app, a.actor, b.job.id, b.job, input())).toEqual(refused);
+    expect(await jobs.updateJob(t.app, a.actor, a.job.id, a.job, { ...input(), gcId: b.gc.id })).toEqual(refused);
   },
   setJobClosed: async () => {
     expect(await jobs.setJobClosed(t.app, a.actor, b.job.id, true)).toEqual(refused);
@@ -149,7 +153,7 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await extras.reviseExtra(t.app, a.actor, b.extra.id, 1, logged("A"))).toEqual(refused);
   },
   saveNotes: async () => {
-    expect(await extras.saveNotes(t.app, a.actor, b.extra.id, { labor: "x", material: "", started: true })).toEqual(refused);
+    expect(await extras.saveNotes(t.app, a.actor, b.extra.id, b.extra, { labor: "x", material: "", started: true })).toEqual(refused);
   },
   voidExtra: async () => {
     expect(await extras.voidExtra(t.app, a.actor, b.extra.id, "Because")).toEqual(refused);

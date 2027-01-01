@@ -264,8 +264,19 @@ describe("the office", () => {
     const { actor, job } = await company();
     const sent = must(await logFromCrew(t.app, (await job("One")).crew, randomUUID(), lights, NOW));
     must(await answerConfirmation(t.app, sent.token, yes, NOW));
-    const saved = must(await saveNotes(t.app, actor, sent.extra.id, { labor: "9 hours", material: "", started: true }));
+    const saved = must(await saveNotes(t.app, actor, sent.extra.id, sent.extra, { labor: "9 hours", material: "", started: true }));
     expect(saved).toMatchObject({ labor: "9 hours", status: "confirmed", version: 1 });
+  });
+
+  it("refuses job notes from a page that missed someone else's, and keeps the first", async () => {
+    const { actor, job } = await company();
+    const extra = must(await logExtra(t.app, actor, (await job("One")).id, randomUUID(), lights));
+    const first = { labor: "9 hours", material: "", started: true };
+    must(await saveNotes(t.app, actor, extra.id, extra, first));
+    must(await saveNotes(t.app, actor, extra.id, extra, first));
+    expect(await saveNotes(t.app, actor, extra.id, extra, { ...first, material: "Two fixtures" })).toEqual({ ok: false, reason: "changed" });
+    expect((await getExtra(t.app, actor, extra.id))?.extra).toMatchObject(first);
+    must(await saveNotes(t.app, actor, extra.id, { ...first, labor: " 9 hours\r\n" }, { ...first, material: "Two fixtures" }));
   });
 
   it("voids an extra, which stops its link and every later change", async () => {
@@ -344,7 +355,7 @@ describe("written notice", () => {
   it("takes a day up to today on the job, once, and can be taken back", async () => {
     const { actor, job } = await company();
     const one = await job("One");
-    must(await updateJob(t.app, actor, one.id, { name: one.name, gcId: one.gcId, trade: one.trade, timeZone: one.timeZone, noticeDays: 7 }));
+    must(await updateJob(t.app, actor, one.id, one, { name: one.name, gcId: one.gcId, trade: one.trade, timeZone: one.timeZone, noticeDays: 7 }));
     const { id } = must(await logExtra(t.app, actor, one.id, randomUUID(), lights));
     expect((await listExtras(t.app, actor, one.id))[0]).toMatchObject({ noticeDays: 7, noticeSentOn: null, job: "One", priced: null });
 
@@ -370,7 +381,7 @@ describe("written notice", () => {
     const { actor, job } = await company();
     const { name, gcId, trade, timeZone, id } = await job("One");
     for (const noticeDays of [0, 121, 2.5]) {
-      expect(await updateJob(t.app, actor, id, { name, gcId, trade, timeZone, noticeDays })).toEqual({ ok: false, reason: "invalid" });
+      expect(await updateJob(t.app, actor, id, { name, gcId, trade, timeZone, noticeDays: null }, { name, gcId, trade, timeZone, noticeDays })).toEqual({ ok: false, reason: "invalid" });
     }
   });
 });

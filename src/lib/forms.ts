@@ -34,7 +34,7 @@ export function explain(reason: Failure, own: Partial<Record<Failure, string>> =
     closed: "This job is closed. The office can reopen it.",
     answered: "This was already answered. Reload the page to see the answer.",
     void: "This extra was voided.",
-    changed: "Someone corrected this while you had it open. Reload the page to see it.",
+    changed: "Someone else changed this while you had it open. Copy what you want to keep, then reload the page.",
     unavailable: NOT_SAVED,
   };
   return own[reason] ?? words[reason];

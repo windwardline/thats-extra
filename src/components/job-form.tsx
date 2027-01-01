@@ -23,7 +23,10 @@ export function JobForm({
   button: string;
   job?: JobInput;
 }) {
-  const { state, pending, onSubmit } = useSave(action);
+  // `action` carries the details this form was opened with. Correcting the GC's
+  // name refreshes the page, and a newer copy would hide someone else's change.
+  const [save] = useState(() => action);
+  const { state, pending, onSubmit } = useSave(save);
   const [gcId, setGcId] = useState(job?.gcId ?? (gcs.length ? "" : "new"));
   const [picked, setPicked] = useState(job?.timeZone);
   // The server cannot know the browser's zone, so it is filled in on arrival.

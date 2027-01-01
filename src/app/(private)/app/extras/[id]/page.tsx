@@ -5,6 +5,7 @@ import { addEntry, changeNotes, clearNotice, getLink, setNotice, strikeEntry, vo
 import { ActionButton } from "@/components/action-button";
 import { HistoryList } from "@/components/history-list";
 import { OfficeFrame } from "@/components/office-frame";
+import { NotesForm } from "@/components/notes-form";
 import { OfficeSend } from "@/components/office-send";
 import { RecordForm } from "@/components/record-form";
 import { AnswerStamp, Sheet, StatusMark, TicketHead, VoidStamp, Written } from "@/components/ticket";
@@ -187,15 +188,9 @@ export default async function ExtraPage({ params }: Props) {
         <p className="mb-3 mt-1 text-sm text-fog">The page the superintendent answers doesn’t show these. They start off the labor and material on the change order.</p>
         {live ? (
           <div className="max-w-xl">
-            <RecordForm
-              action={changeNotes.bind(null, extra.id)}
-              button="Save notes"
-              keep
-              fields={[
-                { name: "labor", label: "Crew and hours", kind: "lines", rows: 2, value: extra.labor, maxLength: LIMITS.labor },
-                { name: "material", label: "Material", kind: "lines", rows: 2, value: extra.material, maxLength: LIMITS.material },
-                { name: "started", label: "Work has started", kind: "check", value: extra.started ? "on" : "" },
-              ]}
+            <NotesForm
+              notes={{ labor: extra.labor, material: extra.material, started: extra.started }}
+              save={changeNotes.bind(null, extra.id)}
             />
           </div>
         ) : (

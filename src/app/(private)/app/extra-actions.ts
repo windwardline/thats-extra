@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { draftInputSchema, draftWording, type Draft } from "@/lib/draft";
 import { officeMayDraft } from "@/lib/draft-limits";
 import { crewUrl, extraProblem, markSender, sent } from "@/lib/extras/actions-support";
+import type { NotesInput } from "@/lib/extras/extras-shared";
 import { explain, type FormState, type SendAnswer } from "@/lib/forms";
 import { readDollars } from "@/lib/money";
 import { addBilling, strikeBilling, type BillingKind } from "@/lib/office/billing";
@@ -82,10 +83,10 @@ export async function correctRequest(extraId: string, seen: number, form: FormDa
   redirect(`/app/extras/${extraId}`);
 }
 
-export async function changeNotes(extraId: string, form: FormData): Promise<FormState> {
+export async function changeNotes(extraId: string, seen: NotesInput, form: FormData): Promise<FormState> {
   const text = words(form);
   const input = { labor: text("labor"), material: text("material"), started: form.get("started") === "on" };
-  const failed = await changed(async () => saveNotes(getDb(), await requireOffice(), String(extraId), input));
+  const failed = await changed(async () => saveNotes(getDb(), await requireOffice(), String(extraId), seen, input));
   return failed ?? { done: "Saved." };
 }
 
@@ -144,7 +145,6 @@ export async function saveOrder(
   };
   const failed = await changed(async () => saveChangeOrder(getDb(), await requireOffice(), String(extraId), seen, input), {
     invalid: "Something is too long. Shorten it, then save again.",
-    changed: "Someone else saved this while you had it open. Copy what you want to keep, then reload the page.",
   });
   return failed ?? { done: "Saved." };
 }

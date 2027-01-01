@@ -30,6 +30,9 @@ function isTimeZone(value: string): boolean {
   }
 }
 
+const FIELDS = ["name", "gcId", "trade", "timeZone", "noticeDays"] as const;
+const sameJob = (a: JobInput, b: JobInput): boolean => FIELDS.every((field) => a[field] === b[field]);
+
 const JOB = `select j.id, j.name, j.gc_id as "gcId", j.trade, j.time_zone as "timeZone", j.notice_days as "noticeDays",
                     g.name as "gcName", j.closed_at is not null as closed
                from jobs j join gcs g on g.company_id = j.company_id and g.id = j.gc_id
@@ -84,19 +87,30 @@ export function addJob(db: Db, actor: OfficeActor, id: string, input: JobInput):
     if (!job) return refuse("not_found");
     if (added.length) {
       await addEvent(tx, actor, { companyId: actor.companyId, jobId: id, kind: "job_added", detail: { name } });
-    } else if (job.name !== name || job.gcId !== gcId || job.trade !== trade || job.timeZone !== timeZone || job.noticeDays !== noticeDays) {
+    } else if (!sameJob(job, parsed.data)) {
       return refuse("already_added");
     }
     return ok(job);
   });
 }
 
-export function updateJob(db: Db, actor: OfficeActor, id: string, input: JobInput): Promise<Result<Job>> {
+/** Refuses a save from a page that missed someone else's. A repeat of the last save is fine. */
+export function updateJob(
+  db: Db,
+  actor: OfficeActor,
+  id: string,
+  /** The details the form was opened with. */
+  seen: JobInput,
+  input: JobInput,
+): Promise<Result<Job>> {
   return officeWrite(db, actor, async (tx) => {
     const parsed = jobSchema.safeParse(input);
-    if (!parsed.success) return refuse("invalid");
+    const from = jobSchema.safeParse(seen);
+    if (!parsed.success || !from.success) return refuse("invalid");
     const before = await lockJob(tx, actor, id);
     if (!before || !(await hasGc(tx, actor, parsed.data.gcId))) return refuse("not_found");
+    if (sameJob(before, parsed.data)) return ok(before);
+    if (!sameJob(before, from.data)) return refuse("changed");
     await tx.query(
       "update jobs set name = $3, gc_id = $4, trade = $5, time_zone = $6, notice_days = $7 where company_id = $1 and id = $2",
       [actor.companyId, id, parsed.data.name, parsed.data.gcId, parsed.data.trade, parsed.data.timeZone, parsed.data.noticeDays],
@@ -106,9 +120,7 @@ export function updateJob(db: Db, actor: OfficeActor, id: string, input: JobInpu
     for (const field of ["name", "gcName", "trade", "timeZone", "noticeDays"] as const) {
       if (before[field] !== after[field]) detail[field] = { from: before[field], to: after[field] };
     }
-    if (Object.keys(detail).length) {
-      await addEvent(tx, actor, { companyId: actor.companyId, jobId: id, kind: "job_changed", detail });
-    }
+    await addEvent(tx, actor, { companyId: actor.companyId, jobId: id, kind: "job_changed", detail });
     return ok(after);
   });
 }

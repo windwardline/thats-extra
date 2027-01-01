@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { explain, type FormState } from "@/lib/forms";
 import { invitation } from "@/lib/office/invitation";
 import { createCompany, listCompanies, setSuspended } from "@/lib/office/companies";
-import { inviteFromOwner } from "@/lib/office/people";
+import { inviteFromOwner, removeFromOwner } from "@/lib/office/people";
 
 export async function addCompany(form: FormData): Promise<FormState> {
   const result = await attempt(async () => {
@@ -31,6 +31,15 @@ export async function inviteToCompany(companyId: string, form: FormData): Promis
   if (!result.ok) return { error: explain(result.reason, { invalid: "Enter an email address, like name@company.com." }) };
   refresh();
   return { done: "Added. No email was sent, so send them this:", copy: result.value };
+}
+
+export async function removeFromCompany(companyId: string, userId: string): Promise<FormState> {
+  const result = await attempt(async () =>
+    removeFromOwner(getDb(), await requireOwner(), String(companyId), String(userId)),
+  );
+  if (!result.ok) return { error: explain(result.reason) };
+  refresh();
+  return null;
 }
 
 export async function pauseCompany(companyId: string, paused: boolean): Promise<FormState> {

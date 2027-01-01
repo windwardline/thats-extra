@@ -99,7 +99,7 @@ const calls = (o: Office): Record<string, () => Promise<unknown>> => ({
   getLink: () => actions.getLink(o.extraId),
   newCrewLink: () => actions.newCrewLink(o.jobId),
   correctRequest: () => actions.correctRequest(o.extraId, 1, form({ ...lights, request: "Other" } as never)),
-  changeNotes: () => actions.changeNotes(o.extraId, form({ labor: "9 hours", material: "" })),
+  changeNotes: () => actions.changeNotes(o.extraId, { labor: "", material: "", started: false }, form({ labor: "9 hours", material: "" })),
   voidWithReason: () => actions.voidWithReason(o.extraId, form({ reason: "Twice" })),
   setNotice: () => actions.setNotice(o.extraId, form({ day: "2026-01-05" })),
   clearNotice: () => actions.clearNotice(o.extraId),
@@ -199,7 +199,7 @@ describe("extras: the office's pages", () => {
 
   it("shows when notice is due until it is marked sent", async () => {
     const { name, gcId, trade, timeZone } = (await getJob(t.app, ours.actor, ours.jobId))!;
-    must(await updateJob(t.app, ours.actor, ours.jobId, { name, gcId, trade, timeZone, noticeDays: 2 }));
+    must(await updateJob(t.app, ours.actor, ours.jobId, { name, gcId, trade, timeZone, noticeDays: null }, { name, gcId, trade, timeZone, noticeDays: 2 }));
     expect(await show(ExtraPage, ours.extraId)).toMatch(/Notice due [A-Z]/);
     expect(renderToStaticMarkup(await JobsPage())).toMatch(/Notice due [A-Z]/);
     expect(await actions.setNotice(ours.extraId, form({ day: "2999-01-01" }))).toMatchObject({ field: "day" });

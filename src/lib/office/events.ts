@@ -8,6 +8,7 @@ export type EventKind =
   | "person_invited"
   | "person_removed"
   | "gc_added"
+  | "gc_renamed"
   | "job_added"
   | "job_changed"
   | "job_closed"

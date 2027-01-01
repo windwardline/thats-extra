@@ -153,12 +153,22 @@ export async function reviseExtra(
 }
 
 /** Job notes are the company's own, so changing them needs no new answer. */
-export async function saveNotes(db: Db, actor: OfficeActor, id: string, input: NotesInput): Promise<Result<Extra>> {
+export async function saveNotes(
+  db: Db,
+  actor: OfficeActor,
+  id: string,
+  /** The notes the form was opened with. */
+  seen: NotesInput,
+  input: NotesInput,
+): Promise<Result<Extra>> {
   const parsed = notesSchema.safeParse(input);
-  if (!parsed.success) return refuse("invalid");
+  const from = notesSchema.safeParse(seen);
+  if (!parsed.success || !from.success) return refuse("invalid");
   const { labor, material, started } = parsed.data;
   return change(db, actor, id, "notes_changed", async (tx, before) => {
     if (before.labor === labor && before.material === material && before.started === started) return null;
+    const { labor: l, material: m, started: s } = from.data;
+    if (before.labor !== l || before.material !== m || before.started !== s) return "changed";
     await tx.query("update extras set labor = $3, material = $4, started = $5 where company_id = $1 and id = $2", [
       actor.companyId,
       id,

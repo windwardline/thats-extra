@@ -89,6 +89,26 @@ export function removeColleague(db: Db, actor: OfficeActor, userId: string): Pro
   });
 }
 
+/** The owner may remove anyone, the last person too, because the owner can add someone again. */
+export async function removeFromOwner(
+  db: Db,
+  actor: OwnerActor,
+  companyId: string,
+  userId: string,
+): Promise<Result<null>> {
+  if (!isId(companyId) || !isId(userId)) return refuse("not_found");
+  return asOwner(db, async (tx) => {
+    const [user] = await tx.query<{ email: string }>(
+      `update office_users set removed_at = now()
+        where company_id = $1 and id = $2 and removed_at is null returning email`,
+      [companyId, userId],
+    );
+    if (!user) return refuse("not_found");
+    await addEvent(tx, actor, { companyId, kind: "person_removed", detail: { email: user.email } });
+    return ok(null);
+  });
+}
+
 export function listPeople(db: Db, actor: OfficeActor): Promise<OfficeUser[]> {
   return asCompany(db, actor.companyId, (tx) =>
     tx.query<OfficeUser>(

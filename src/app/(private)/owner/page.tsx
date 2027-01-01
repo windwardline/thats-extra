@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { addCompany, inviteToCompany, pauseCompany } from "@/app/(private)/owner/actions";
+import { addCompany, inviteToCompany, pauseCompany, removeFromCompany } from "@/app/(private)/owner/actions";
 import { ActionButton } from "@/components/action-button";
 import { FieldForm } from "@/components/field-form";
 import { PrivateHeader } from "@/components/private-header";
@@ -48,10 +48,21 @@ export default async function OwnerPage() {
                     />
                   </div>
                   {company.officeUsers.length ? (
-                    <ul className="my-4 space-y-1 text-sm text-bright">
-                      {company.officeUsers.map((email) => (
-                        <li key={email} className="break-all">
-                          {email}
+                    <ul className="my-4 divide-y divide-line border-y border-line">
+                      {company.officeUsers.map(({ id, email }) => (
+                        <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                          <span className="min-w-0 break-all text-sm text-bright">{email}</span>
+                          <ActionButton
+                            action={removeFromCompany.bind(null, company.id, id)}
+                            label="Remove"
+                            name={email}
+                            ask={{
+                              title: `Remove ${email}?`,
+                              body: `They lose access right away, but records they added stay.${
+                                company.officeUsers.length === 1 ? ` Nobody else at ${company.name} has access.` : ""
+                              }`,
+                            }}
+                          />
                         </li>
                       ))}
                     </ul>

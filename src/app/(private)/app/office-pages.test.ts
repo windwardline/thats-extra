@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { closeJob, correctJob, createJob, invitePerson, removePerson } from "@/app/(private)/app/actions";
+import { closeJob, correctGc, correctJob, createJob, invitePerson, removePerson } from "@/app/(private)/app/actions";
 import JobsPage from "@/app/(private)/app/page";
 import JobPage from "@/app/(private)/app/jobs/[id]/page";
 import EditJobPage from "@/app/(private)/app/jobs/[id]/edit/page";
@@ -12,7 +12,7 @@ import { JobForm } from "@/components/job-form";
 import { createTestDb, type TestDb } from "@/lib/db/testing";
 import { createCompany, setSuspended } from "@/lib/office/companies";
 import { addGc, listGcs } from "@/lib/office/gcs";
-import { addJob, getJob, listJobs } from "@/lib/office/jobs";
+import { addJob, getJob, listJobs, type JobInput } from "@/lib/office/jobs";
 import { inviteColleague, inviteFromOwner, listPeople } from "@/lib/office/people";
 import type { OfficeActor, OwnerActor, Result } from "@/lib/office/result";
 
@@ -74,6 +74,8 @@ const form = (fields: Record<string, string>) => {
 };
 const job = (fields: Record<string, string> = {}) =>
   form({ id: randomUUID(), name: "New job", gcId: ours.gcId, gcName: "", trade: "hvac", timeZone: "America/Chicago", ...fields });
+/** The job as the page showed it when the form was opened. */
+const seen = (): JobInput => ({ name: "<b>Tower</b> & Annex", gcId: ours.gcId, trade: "electrical", timeZone: "America/New_York", noticeDays: null });
 const at_ = (id: string) => ({ params: Promise.resolve({ id }) });
 const written = () =>
   t.admin.transaction((tx) =>
@@ -156,8 +158,9 @@ describe("office actions", () => {
     for (const [email, address] of [[OWNER, "/owner"], [null, "/signin"]] as const) {
       at.email = email;
       expect(await outcome(createJob(job()))).toBe(address);
-      expect(await outcome(correctJob(ours.jobId, job()))).toBe(address);
+      expect(await outcome(correctJob(ours.jobId, seen(), job()))).toBe(address);
       expect(await outcome(closeJob(ours.jobId, true))).toBe(address);
+      expect(await outcome(correctGc(ours.gcId, "Ours GC", form({ gcName: "New" })))).toBe(address);
       expect(await outcome(invitePerson(form({ email: "x@ours.com" })))).toBe(address);
       expect(await outcome(removePerson(ours.actor.userId))).toBe(address);
     }
@@ -166,8 +169,9 @@ describe("office actions", () => {
 
   it("cannot reach another company's job, GC or person", async () => {
     const before = await written();
-    expect(await correctJob(theirs.jobId, job())).toMatchObject({ error: expect.any(String) });
+    expect(await correctJob(theirs.jobId, seen(), job())).toMatchObject({ error: expect.any(String) });
     expect(await closeJob(theirs.jobId, true)).toMatchObject({ error: expect.any(String) });
+    expect(await correctGc(theirs.gcId, "Theirs GC", form({ gcName: "New" }))).toMatchObject({ error: expect.any(String) });
     expect(await createJob(job({ gcId: theirs.gcId }))).toMatchObject({ error: expect.any(String) });
     expect(await removePerson(theirs.actor.userId)).toMatchObject({ error: expect.any(String) });
     expect(await written()).toEqual(before);
@@ -201,11 +205,35 @@ describe("office actions", () => {
   });
 
   it("correct, close and reopen a job", async () => {
-    expect(await outcome(correctJob(ours.jobId, job({ name: "Tower Two" })))).toBe(`/app/jobs/${ours.jobId}`);
+    expect(await outcome(correctJob(ours.jobId, seen(), job({ name: "Tower Two" })))).toBe(`/app/jobs/${ours.jobId}`);
     expect(await closeJob(ours.jobId, true)).toBeNull();
     expect(await getJob(t.app, ours.actor, ours.jobId)).toMatchObject({ name: "Tower Two", closed: true });
     expect(renderToStaticMarkup(await JobPage(at_(ours.jobId)))).toContain("Reopen job");
     expect(await closeJob(ours.jobId, false)).toBeNull();
+  });
+
+  it("keep the first of two corrections, and tell the second person", async () => {
+    const id = randomUUID();
+    must(await addJob(t.app, ours.actor, id, seen()));
+    await outcome(correctJob(id, seen(), job({ noticeDays: "7" })));
+    expect(await correctJob(id, seen(), job({ name: "Lost" }))).toEqual({
+      error: "Someone else changed this while you had it open. Copy what you want to keep, then reload the page.",
+    });
+    expect(await getJob(t.app, ours.actor, id)).toMatchObject({ name: "New job", noticeDays: 7 });
+  });
+
+  it("correct a GC's name from a job's details", async () => {
+    const id = randomUUID();
+    const gc = must(await addGc(t.app, ours.actor, "Harbr Builders"));
+    must(await addJob(t.app, ours.actor, id, { ...seen(), gcId: gc.id }));
+    expect(renderToStaticMarkup(await EditJobPage(at_(id)))).toContain("Correct the name Harbr Builders");
+    expect(await correctGc(gc.id, gc.name, form({ gcName: " " }))).toMatchObject({ field: "gcName" });
+    expect(await correctGc(gc.id, gc.name, form({ gcName: "ours gc" }))).toEqual({
+      field: "gcName",
+      error: "That name is already on your list. To use it, choose it as the job’s general contractor.",
+    });
+    expect(await correctGc(gc.id, gc.name, form({ gcName: "Harbor Builders" }))).toEqual({ done: "Saved." });
+    expect(renderToStaticMarkup(await JobPage(at_(id)))).toContain("Harbor Builders");
   });
 
   it("invite and remove people, and sign out someone who removes themselves", async () => {

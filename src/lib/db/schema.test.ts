@@ -219,13 +219,14 @@ describe("database rules", () => {
 
   it("a company's change to every row reaches only its own", async () => {
     const ofB = async () => {
-      const { users, jobs } = await everything();
-      return [...users, ...jobs].filter((row) => (row as { company_id: string }).company_id === B);
+      const { users, jobs, gcs } = await everything();
+      return [...users, ...jobs, ...gcs].filter((row) => (row as { company_id: string }).company_id === B);
     };
     const before = await ofB();
-    expect(before).toHaveLength(2);
+    expect(before).toHaveLength(3);
     expect(await as("company", "update office_users set created_at = 'epoch'")).toBe("allowed");
     expect(await as("company", "update jobs set created_at = 'epoch'")).toBe("allowed");
+    expect(await as("company", "update gcs set name = 'Taken by ' || id")).toBe("allowed");
     expect(await ofB()).toEqual(before);
   });
 
@@ -244,7 +245,14 @@ describe("database rules", () => {
     for (const [name, sql] of Object.entries(INSERTS)) expect(await as("signin", sql, [B]), name).toBe("42501");
     await as("signin", "update office_users set removed_at = now()");
     await as("signin", "update jobs set closed_at = now()");
+    await as("signin", "update gcs set name = 'Taken'");
     expect(await everything()).toEqual(before);
+  });
+
+  it("nothing about a GC can be changed but its name", async () => {
+    for (const column of ["id", "company_id", "created_at"]) {
+      expect(await as("company", `update gcs set ${column} = ${column}`), column).toBe("42501");
+    }
   });
 
   it("the owner and sign-in scopes read no jobs, GCs or events", async () => {
