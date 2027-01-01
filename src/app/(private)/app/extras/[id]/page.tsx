@@ -63,19 +63,17 @@ export default async function ExtraPage({ params }: Props) {
       <div className="min-w-0">
       <Sheet>
         <TicketHead company={viewer.companyName} job={`${job.name}, for ${job.gcName}`} number={extra.number} />
-        <dl className="mt-3 space-y-2.5">
-          <Written label="Extra work requested" large struck={extra.status === "void"}>
+        <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+          <Written label="Extra work requested" className="sm:col-span-2" large struck={extra.status === "void"}>
             {extra.request}
           </Written>
-          <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-            <Written label="Asked for by">{extra.askedBy}</Written>
-            {extra.location ? <Written label="Where">{extra.location}</Written> : null}
-            <Written label="Written down by">
-              {extra.loggedBy}, {when(extra.createdAt)}
-              {extra.correctedAt ? `. Corrected by the office, ${when(extra.correctedAt)}` : null}
-            </Written>
-            <Written label="Work started?">{extra.started ? "Yes" : "Not yet"}</Written>
-          </div>
+          <Written label="Asked for by">{extra.askedBy}</Written>
+          {extra.location ? <Written label="Where">{extra.location}</Written> : null}
+          <Written label="Written down by">
+            {extra.loggedBy}, {when(extra.createdAt)}
+            {extra.correctedAt ? `. Corrected by the office, ${when(extra.correctedAt)}` : null}
+          </Written>
+          <Written label="Work started?">{extra.started ? "Yes" : "Not yet"}</Written>
         </dl>
         <div className="mt-5">
           {answer && extra.answeredName && extra.answeredAt ? (

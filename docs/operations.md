@@ -73,7 +73,17 @@ Save the new value first, move the app to it, check a sign-in, then delete the o
 Supabase keeps daily backups for 7 days. Up to a day of records can be lost. Backups do not hold role
 passwords, so set the `app_server` password again after a restore.
 
-No restore has been tested yet. Record the date and result here when one is.
+To restore a `pg_dump` into an empty database:
+
+1. Create the roles first: `anon`, `authenticated`, `service_role` where Supabase has not, and `app_server` with
+   its two timeouts, as the top of the foundation migration does. Without `app_server` the restore stops.
+2. Load the dump.
+3. Run `scripts/ops/set-app-role.mjs` for a new password, redeploy, and check `/api/health`.
+
+Tested 2026-12-31 on throwaway local databases, with sample records for two companies. Every row came back. The
+columns, constraints, indexes, policies, triggers, functions and rights matched production. One company could not
+read the other's extras, a recorded answer could not be changed, and history could not be deleted. Supabase's own
+restore button has not been tried: it needs a live project to overwrite or a paid one to restore into.
 
 ## Watching
 

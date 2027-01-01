@@ -60,7 +60,7 @@ export function CrewLink({ make, since }: { make: () => Promise<FormState>; sinc
           >
             {pending ? "Making it" : since ? "Replace the link" : "Make the crew link"}
           </button>
-          <p role="status" className="mt-2 text-sm text-bright empty:hidden">
+          <p role="status" className="not-empty:mt-2 text-sm text-bright">
             {answer && "error" in answer ? answer.error : null}
           </p>
         </>

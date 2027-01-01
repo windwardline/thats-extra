@@ -73,19 +73,17 @@ export function ConfirmTicket({
   return (
     <Sheet copy="gc">
       <TicketHead company={shown.company} job={shown.job} number={shown.number} as={heading} />
-      <dl className="mt-3 space-y-2.5">
-        <Written label="Extra work requested" large>
+      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+        <Written label="Extra work requested" className="sm:col-span-2" large>
           {shown.request}
         </Written>
-        <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-          <Written label="Asked for by">{shown.askedBy}</Written>
-          {shown.location ? <Written label="Where">{shown.location}</Written> : null}
-          <Written label="Written down by">
-            {shown.loggedBy}, {formatWhen(shown.loggedAt, shown.timeZone)}
-            {shown.correctedAt ? `. Corrected by the office, ${formatWhen(shown.correctedAt, shown.timeZone)}` : null}
-          </Written>
-          <Written label="Work started?">{shown.started ? "Yes" : "Not yet"}</Written>
-        </div>
+        <Written label="Asked for by">{shown.askedBy}</Written>
+        {shown.location ? <Written label="Where">{shown.location}</Written> : null}
+        <Written label="Written down by">
+          {shown.loggedBy}, {formatWhen(shown.loggedAt, shown.timeZone)}
+          {shown.correctedAt ? `. Corrected by the office, ${formatWhen(shown.correctedAt, shown.timeZone)}` : null}
+        </Written>
+        <Written label="Work started?">{shown.started ? "Yes" : "Not yet"}</Written>
       </dl>
 
       {receipt ? (
@@ -135,7 +133,7 @@ export function ConfirmTicket({
               />
             </div>
           ) : null}
-          <p id="answer-problem" role="alert" className="mt-2 text-sm font-medium text-bright empty:hidden">
+          <p id="answer-problem" role="alert" className="not-empty:mt-2 text-sm font-medium text-bright">
             {pending ? null : problem?.error}
           </p>
           {disputing ? null : <p className="mt-4 text-sm leading-relaxed text-bright">{shown.statement}</p>}

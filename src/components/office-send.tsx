@@ -30,7 +30,7 @@ export function OfficeSend({ make, again }: { make: () => Promise<SendAnswer>; a
         {pending ? "Making it" : again ? "Make a new link" : "Get the confirmation link"}
       </button>
       {again ? <p className="mt-2 text-sm text-fog">A new link stops the one before it.</p> : null}
-      <p role="status" className="mt-2 text-sm text-bright empty:hidden">
+      <p role="status" className="not-empty:mt-2 text-sm text-bright">
         {answer && "error" in answer ? answer.error : null}
       </p>
     </div>
