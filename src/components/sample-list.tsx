@@ -3,6 +3,7 @@
 import { ExtraList, Totals, type ListedExtra } from "@/components/extra-list";
 import { Button } from "@/components/ui";
 import type { ExtraInput } from "@/lib/extras/extras-shared";
+import { dayIn } from "@/lib/extras/next-step";
 import { SAMPLE_EXTRA, SAMPLE_JOB } from "@/lib/sample";
 
 const DAY = 24 * 60 * 60 * 1_000;
@@ -40,7 +41,9 @@ function others(from: Date): ListedExtra[] {
   return [
     extra(13, 5, "Add two receptacles at the coffee bar, Level 2", {}),
     extra(12, 2, "Reroute the feeder around the new duct chase, Corridor 210", { status: "waiting", answeredName: null, openedAt: null }),
-    extra(11, 16, "Replace the exit signs the painters took down", { priced: 64_000, billing: "submitted", submitted: 64_000 }),
+    extra(11, 16, "Replace the exit signs the painters took down", {
+      priced: 64_000, billing: "submitted", submitted: 64_000, noticeSentOn: dayIn(ago(15), SAMPLE_JOB.timeZone),
+    }),
     extra(10, 24, "Temporary power for the elevator crew", { priced: 210_000, billing: "approved", submitted: 210_000, approved: 210_000 }),
     extra(9, 38, "Raise the panel in Room 118 for the millwork", {
       priced: 132_500, billing: "paid", submitted: 132_500, approved: 132_500, paid: 132_500,

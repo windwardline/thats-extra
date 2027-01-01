@@ -44,11 +44,14 @@ export function DemoPlay({
   const moved = useRef(false);
   const run = useRef(0);
 
+  // A new step can start a moment before its extra is here, with no heading yet.
+  const ready = stage === "foreman" || !!logged;
+
   useEffect(() => {
-    if (!moved.current) return;
+    if (!moved.current || !ready) return;
     heading.current?.focus({ preventScroll: true });
     heading.current?.closest("section")?.scrollIntoView({ block: "start" });
-  }, [stage]);
+  }, [stage, ready]);
 
   function go(next: Stage) {
     moved.current = true;
