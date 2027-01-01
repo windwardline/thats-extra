@@ -37,7 +37,7 @@ beforeAll(async () => {
   const sam: OfficeActor = { kind: "office", email: "sam@acme.com", userId: user.value.id, companyId };
   const gc = await addGc(t.app, sam, "Secret GC");
   if (!gc.ok) throw new Error(gc.reason);
-  const input = { name: "Secret Job", gcId: gc.value.id, trade: "hvac" as const, timeZone: "America/New_York" };
+  const input = { name: "Secret Job", gcId: gc.value.id, trade: "hvac" as const, timeZone: "America/New_York", noticeDays: null };
   await addJob(t.app, sam, randomUUID(), input);
 }, 60_000);
 afterAll(async () => {

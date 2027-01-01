@@ -1,19 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ExtraList, Totals } from "@/components/extra-list";
 import { OfficeFrame } from "@/components/office-frame";
 import { StatusMark } from "@/components/ticket";
 import { Badge, Button } from "@/components/ui";
 import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
-import { formatMoney } from "@/lib/format";
+import { nextStep } from "@/lib/extras/next-step";
 import { summarizeJobs } from "@/lib/office/billing";
+import { listExtras, type OfficeExtra } from "@/lib/office/extras";
 import { listJobs } from "@/lib/office/jobs";
 
 export const metadata: Metadata = { title: "Jobs: That’s Extra" };
 
+/** Enough to start the day on. The rest are one click down. */
+const SHOWN = 8;
+
 export default async function JobsPage() {
   const viewer = await requireOffice();
-  const [jobs, summaries] = await Promise.all([listJobs(getDb(), viewer), summarizeJobs(getDb(), viewer)]);
+  const db = getDb();
+  const [jobs, summaries, extras] = await Promise.all([listJobs(db, viewer), summarizeJobs(db, viewer), listExtras(db, viewer)]);
+  const now = new Date();
+  const mine = extras
+    .map((extra) => ({ extra, rank: nextStep(extra, now)?.rank ?? null }))
+    .filter((e): e is { extra: OfficeExtra; rank: number } => e.rank !== null)
+    .sort((a, b) => a.rank - b.rank || a.extra.createdAt.getTime() - b.extra.createdAt.getTime())
+    .map((e) => e.extra);
   const about = new Map(summaries.map((s) => [s.jobId, s]));
   const sum = (key: "submitted" | "approved" | "paid") => summaries.reduce((total, s) => total + s[key], 0);
   const add = viewer.suspended ? null : <Button href="/app/jobs/new">Add a job</Button>;
@@ -30,15 +42,20 @@ export default async function JobsPage() {
   return (
     <OfficeFrame viewer={viewer} title="Jobs" aside={add} wide>
       {summaries.some((s) => s.submitted || s.approved || s.paid) ? (
-      <dl className="mb-6 flex flex-wrap gap-x-10 gap-y-3">
-        {(["submitted", "approved", "paid"] as const).map((key) => (
-          <div key={key}>
-            <dt className="text-sm text-fog">{key[0].toUpperCase() + key.slice(1)}</dt>
-            <dd className="font-display text-2xl font-bold tabular-nums text-bright">{formatMoney(sum(key))}</dd>
-          </div>
-        ))}
-      </dl>
+        <div className="mb-8">
+          <Totals submitted={sum("submitted")} approved={sum("approved")} paid={sum("paid")} />
+        </div>
       ) : null}
+      {mine.length ? (
+        <section className="mb-10">
+          <h2 className="mb-3 font-display text-2xl font-bold text-bright">Needs you</h2>
+          <ExtraList extras={mine.slice(0, SHOWN)} now={now} linked showJob />
+          {mine.length > SHOWN ? (
+            <p className="mt-3 text-sm text-fog">{mine.length - SHOWN} more, in the jobs below.</p>
+          ) : null}
+        </section>
+      ) : null}
+      {mine.length ? <h2 className="mb-3 font-display text-2xl font-bold text-bright">All jobs</h2> : null}
       <ul className="divide-y divide-line border-y border-line">
         {jobs.map((job) => {
           const s = about.get(job.id);
@@ -60,7 +77,11 @@ export default async function JobsPage() {
                   {s?.notSent ? <StatusMark status="not_sent"> {s.notSent}</StatusMark> : null}
                   {s?.waiting ? <StatusMark status="waiting"> {s.waiting}</StatusMark> : null}
                   {s?.confirmed ? <StatusMark status="confirmed"> {s.confirmed}</StatusMark> : null}
-                  {s ? null : <span className="text-sm text-fog">No extras yet</span>}
+                  {!s ? (
+                    <span className="text-sm text-fog">No extras yet</span>
+                  ) : s.voided && !(s.disputed || s.notSent || s.waiting || s.confirmed) ? (
+                    <span className="text-sm text-fog">{s.voided} void</span>
+                  ) : null}
                 </span>
               </Link>
             </li>

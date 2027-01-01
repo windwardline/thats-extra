@@ -5,6 +5,7 @@ import { ConfirmTicket, type AnswerGiven } from "@/components/confirm-ticket";
 import { LogExtraForm } from "@/components/log-extra-form";
 import { OrderDocument } from "@/components/order-document";
 import { PrintButton } from "@/components/print-button";
+import { SampleList } from "@/components/sample-list";
 import { Sheet } from "@/components/ticket";
 import { buttonGhost, buttonPrimary, inputClass, labelClass } from "@/components/ui";
 import { saveOnce } from "@/components/use-save";
@@ -110,7 +111,7 @@ export function DemoPlay({
             <li
               key={who}
               aria-current={on ? "step" : undefined}
-              className={`flex-auto rounded-t-[3px] border-b-4 px-2 py-2 text-center text-sm text-on-amber sm:flex-none sm:px-5 sm:text-base ${paper} ${on ? "border-amber-fill font-semibold" : "border-line opacity-70"}`}
+              className={`flex-auto rounded-t-[3px] border-b-4 px-2 py-2 text-center text-sm text-on-amber sm:flex-none sm:px-5 sm:text-base ${paper} ${on ? "border-amber-fill font-semibold" : "border-transparent"}`}
             >
               {i + 1}. {who}
             </li>
@@ -119,7 +120,7 @@ export function DemoPlay({
       </ol>
 
       {stage === "foreman" ? (
-        <div className="grid items-start gap-8 lg:grid-cols-[1fr_30rem] lg:gap-14">
+        <div className="grid items-start gap-8 lg:grid-cols-[1fr_30rem] lg:grid-rows-[auto_1fr] lg:gap-x-14">
           <div>
             {title("You’re the foreman.")}
             <p className={lead}>
@@ -127,11 +128,8 @@ export function DemoPlay({
               new grid?&rdquo;
             </p>
             <p className={lead}>Write it down before anyone gets the lift out. We filled it in for you. Change whatever you like.</p>
-            <p className="mt-6 max-w-prose text-sm leading-relaxed text-fog">
-              Use made-up details. What was asked for, and where, goes to Groq, an AI provider, to word the change order. Nothing
-              you type here is saved, and nobody gets a text.
-            </p>
           </div>
+          <div className="lg:row-span-2">
           <Sheet copy="field">
             <LogExtraForm
               key={logged?.at ?? "sample"}
@@ -139,8 +137,14 @@ export function DemoPlay({
               button="Save it"
               start={logged?.extra ?? SAMPLE_EXTRA}
               onSaved={() => go("text")}
+              brief
             />
           </Sheet>
+          </div>
+          <p className="max-w-prose text-sm leading-relaxed text-fog lg:self-start">
+            Use made-up details. What was asked for, and where, goes to Groq, an AI provider, to word the change order. Nothing
+            you type here is saved, and nobody gets a text.
+          </p>
         </div>
       ) : null}
 
@@ -164,7 +168,7 @@ export function DemoPlay({
             {title(answer ? (answer.answer === "confirmed" ? `${asker} said yes.` : `${asker} said no.`) : `Now you’re ${asker}.`)}
             <p className={lead}>
               {answer
-                ? "Your office sees the answer the moment it’s given."
+                ? "The answer is on your office’s list already."
                 : "This is the whole page. Say yes, or say what’s wrong with it."}
             </p>
           </div>
@@ -191,6 +195,7 @@ export function DemoPlay({
       ) : null}
 
       {stage === "office" && logged && answer ? (
+        <>
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_40rem] lg:gap-12">
           <div className="print-hidden">
             {title(answer.answer === "confirmed" ? "The change order is written." : `${asker} says that’s not right.`)}
@@ -255,6 +260,17 @@ export function DemoPlay({
             record={{ request: logged.extra.request, askedBy: logged.extra.askedBy, loggedBy: logged.extra.loggedBy, loggedAt: logged.at, answer }}
           />
         </div>
+        <SampleList
+          mine={{
+            request: logged.extra.request,
+            askedBy: logged.extra.askedBy,
+            status: answer.answer,
+            answeredName: answer.name,
+            createdAt: new Date(logged.at),
+            priced: readDollars(amount),
+          }}
+        />
+        </>
       ) : null}
     </section>
   );

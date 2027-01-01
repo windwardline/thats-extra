@@ -12,7 +12,7 @@ import { explain, type FormState, type SendAnswer } from "@/lib/forms";
 import { readDollars } from "@/lib/money";
 import { addBilling, strikeBilling, type BillingKind } from "@/lib/office/billing";
 import { saveChangeOrder } from "@/lib/office/change-orders";
-import { getExtra, logExtra, makeCrewLink, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
+import { getExtra, logExtra, makeCrewLink, markNotice, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
 import { getJob } from "@/lib/office/jobs";
 import type { Refusal, Result } from "@/lib/office/result";
 
@@ -95,6 +95,10 @@ export async function voidWithReason(extraId: string, form: FormData): Promise<F
   });
 }
 
+export async function setNotice(extraId: string, sent: boolean): Promise<FormState> {
+  return changed(async () => markNotice(getDb(), await requireOffice(), String(extraId), sent === true, new Date()));
+}
+
 export async function addEntry(extraId: string, form: FormData): Promise<FormState> {
   const text = words(form);
   const kind = text("kind") as BillingKind;
@@ -131,7 +135,7 @@ export async function saveOrder(
   const failed = await changed(async () => saveChangeOrder(getDb(), await requireOffice(), String(extraId), seen, input), {
     invalid: "Something is too long. Shorten it, then save again.",
   });
-  return failed ?? { done: "Saved. The document is up to date." };
+  return failed ?? { done: "Saved." };
 }
 
 export async function writeWording(extraId: string): Promise<Draft | { error: string }> {

@@ -12,10 +12,13 @@ export function OrderForm({
   save,
   draft,
   fields,
+  onFilled,
 }: {
   save: (data: FormData) => Promise<FormState>;
   draft: () => Promise<Draft | { error: string }>;
   fields: Field[];
+  /** The draft was put in the form, which fires no event of its own. */
+  onFilled: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -38,6 +41,7 @@ export function OrderForm({
         const target = field(name);
         if (target) target.value = result[name];
       }
+      onFilled();
       setNote(result.source === "ai" ? "Written by AI from this extra. Read it before you save." : "Filled in from this extra, word for word.");
     });
   }

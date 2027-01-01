@@ -31,7 +31,7 @@ async function office(email = address()) {
   const user = must(await inviteFromOwner(t.app, owner, companyId, email, OWNERS));
   const actor: OfficeActor = { kind: "office", email, userId: user.id, companyId };
   const gc = must(await addGc(t.app, actor, "Harbor Builders"));
-  const input: JobInput = { name: "Midtown", gcId: gc.id, trade: "electrical", timeZone: "America/New_York" };
+  const input: JobInput = { name: "Midtown", gcId: gc.id, trade: "electrical", timeZone: "America/New_York", noticeDays: null };
   return { actor, gc, input };
 }
 

@@ -8,7 +8,6 @@ import { buttonPrimary } from "@/components/ui";
 import { saveOnce } from "@/components/use-save";
 import type { Status } from "@/lib/extras/extras-shared";
 import { LOST_LINK, type SendAnswer } from "@/lib/forms";
-import { firstName, formatWhen } from "@/lib/format";
 
 export type CrewExtra = {
   id: string;
@@ -16,11 +15,9 @@ export type CrewExtra = {
   request: string;
   askedBy: string;
   status: Status;
-  answeredName: string | null;
-  answeredAt: string | null;
+  /** Where the answer stands, in words. */
+  standing: string;
   reason: string | null;
-  expired: boolean;
-  opened: boolean;
 };
 type Ready = Extract<NonNullable<SendAnswer>, { sent: unknown }>["sent"] & { again: boolean };
 
@@ -31,7 +28,7 @@ export function CrewJob({
   log,
   resend,
 }: {
-  job: { id: string; name: string; company: string; timeZone: string };
+  job: { id: string; name: string; company: string };
   extras: CrewExtra[];
   log: (form: FormData) => Promise<SendAnswer>;
   resend: (extraId: string, name: string) => Promise<SendAnswer>;
@@ -92,28 +89,20 @@ export function CrewJob({
               <li key={extra.id} className="py-3">
                 <p className="break-words text-base font-medium leading-snug text-bright">{extra.request}</p>
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4">
-                  <StatusMark status={extra.status}>
-                    {extra.answeredName && extra.answeredAt
-                      ? ` by ${extra.answeredName}, ${formatWhen(extra.answeredAt, job.timeZone)}`
-                      : extra.status === "waiting"
-                        ? extra.expired
-                          ? ": the link ran out"
-                          : ` on ${firstName(extra.askedBy)}${extra.opened ? ", who has opened it" : ""}`
-                        : null}
-                  </StatusMark>
+                  <StatusMark status={extra.status} words={extra.standing} />
                   {extra.status === "waiting" || extra.status === "not_sent" ? (
                     <button
                       type="button"
                       disabled={pending}
                       onClick={() => again(extra)}
-                      aria-label={`${extra.status === "waiting" ? "Send again" : "Get the link"}: ${extra.request.slice(0, 60)}`}
+                      aria-label={`${extra.status === "waiting" ? "Make a new link" : "Get the link"}: ${extra.request.slice(0, 60)}`}
                       className="min-h-11 text-base font-semibold text-bright underline underline-offset-4"
                     >
-                      {extra.status === "waiting" ? "Send again" : "Get the link"}
+                      {extra.status === "waiting" ? "Make a new link" : "Get the link"}
                     </button>
                   ) : null}
                 </div>
-                {extra.reason ? <p className="mt-1 break-words text-sm text-bright">They said: {extra.reason}</p> : null}
+                {extra.reason ? <p className="mt-1 break-words text-sm text-bright">They said: {extra.reason} Your office can correct it, and then you get a new link to send.</p> : null}
                 <p role="status" className="text-sm text-bright">
                   {problem?.id === extra.id ? problem.error : null}
                 </p>

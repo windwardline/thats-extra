@@ -54,7 +54,7 @@ export function JobForm({
   );
 
   return (
-    <form onSubmit={onSubmit} method="post" noValidate className="max-w-md space-y-5">
+    <form onSubmit={onSubmit} method="post" noValidate className="max-w-xl space-y-5">
       {field("name", "Job name", <input {...wiring("name")} defaultValue={job?.name} maxLength={120} autoComplete="off" />)}
       {gcs.length
         ? field(
@@ -100,6 +100,23 @@ export function JobForm({
             </option>
           ))}
         </select>,
+      )}
+      {field(
+        "noticeDays",
+        "Days you have to give written notice (optional)",
+        <>
+          <input
+            {...wiring("noticeDays")}
+            defaultValue={job?.noticeDays ?? ""}
+            inputMode="numeric"
+            maxLength={3}
+            autoComplete="off"
+            className={`${inputClass} max-w-24`}
+          />
+          <p className="mt-1.5 text-sm leading-relaxed text-fog">
+            From your subcontract. Each extra then shows the day its notice is due, counted from the day it was logged.
+          </p>
+        </>,
       )}
       <button type="submit" disabled={pending} className={`${buttonPrimary} min-h-11 px-5 text-sm font-semibold`}>
         {pending ? "Saving" : button}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { addEntry, changeNotes, getLink, strikeEntry, voidWithReason } from "@/app/(private)/app/extra-actions";
+import { cache } from "react";
+import { addEntry, changeNotes, getLink, setNotice, strikeEntry, voidWithReason } from "@/app/(private)/app/extra-actions";
 import { ActionButton } from "@/components/action-button";
 import { OfficeFrame } from "@/components/office-frame";
 import { OfficeSend } from "@/components/office-send";
@@ -10,14 +11,21 @@ import { Button } from "@/components/ui";
 import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { LIMITS } from "@/lib/extras/extras-shared";
-import { BILLING_LABELS, firstName, formatDay, formatMoney, formatWhen } from "@/lib/format";
+import { dayIn, noticeDue, noticeWords, ranOut, standing } from "@/lib/extras/next-step";
+import { BILLING_LABELS, formatDay, formatMoney, formatWhen } from "@/lib/format";
 import { BILLING_KINDS, billingStatus, listBilling, totals } from "@/lib/office/billing";
 import { getChangeOrder, isOutOfDate } from "@/lib/office/change-orders";
 import { getExtra, type HistoryLine } from "@/lib/office/extras";
 import { describe } from "@/lib/office/history";
 import { getJob } from "@/lib/office/jobs";
 
-export const metadata: Metadata = { title: "Extra: That’s Extra" };
+const load = cache(async (id: string) => getExtra(getDb(), await requireOffice(), id));
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const found = await load((await params).id);
+  return { title: `${found ? `Extra ${found.extra.number}` : "Extra"}: That’s Extra` };
+}
 
 /** "Dana Reyes, from the crew link, ". Nobody is named for an opening. */
 function whoDid({ kind, who, whoKind }: HistoryLine): string {
@@ -27,21 +35,32 @@ function whoDid({ kind, who, whoKind }: HistoryLine): string {
 
 const heading = "font-display text-2xl font-bold text-bright";
 
-export default async function ExtraPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ExtraPage({ params }: Props) {
   const viewer = await requireOffice();
   const { id } = await params;
   const db = getDb();
-  const found = await getExtra(db, viewer, id);
+  const found = await load(id);
   const job = found && (await getJob(db, viewer, found.extra.jobId));
   if (!found || !job) notFound();
   const { extra, history, answers } = found;
   const [entries, order] = await Promise.all([listBilling(db, viewer, id), getChangeOrder(db, viewer, id)]);
   const money = totals(entries);
   const when = (at: Date) => formatWhen(at, job.timeZone);
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: job.timeZone }).format(new Date());
+  const today = dayIn(new Date(), job.timeZone);
   const live = extra.status !== "void" && !viewer.suspended;
   const unanswered = extra.status === "not_sent" || extra.status === "waiting";
-  const ranOut = extra.status === "waiting" && !!extra.linkExpiresAt && extra.linkExpiresAt <= new Date();
+  const billing = billingStatus(entries);
+  const due = noticeDue({ ...extra, timeZone: job.timeZone, noticeDays: job.noticeDays, billing: billing === "not_billed" ? null : billing });
+  const write = (
+    <Button key="write" href={`/app/extras/${extra.id}/change-order`} variant={extra.status === "confirmed" ? "primary" : "ghost"}>
+      {order ? "Open the change order" : "Write the change order"}
+    </Button>
+  );
+  const correct = (
+    <Button key="correct" href={`/app/extras/${extra.id}/correct`} variant={extra.status === "disputed" ? "primary" : "ghost"}>
+      Correct the request
+    </Button>
+  );
   const answer = extra.status === "confirmed" || extra.status === "disputed" ? extra.status : null;
 
   return (
@@ -73,12 +92,8 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
           ) : extra.status === "void" ? (
             <VoidStamp reason={extra.voidReason} />
           ) : (
-            <StatusMark status={extra.status}>
-              {ranOut
-                  ? ": the link ran out"
-                  : extra.status === "waiting"
-                    ? ` on ${firstName(extra.askedBy)}. ${extra.openedAt ? `Opened ${when(extra.openedAt)}` : "Not opened yet"}.`
-                    : null}
+            <StatusMark status={extra.status} words={standing(extra, new Date())}>
+              {extra.openedAt && !ranOut(extra, new Date()) ? `. Opened ${when(extra.openedAt)}` : null}
             </StatusMark>
           )}
         </div>
@@ -88,17 +103,28 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
         <div className="mt-5 space-y-4">
           {unanswered ? <OfficeSend make={getLink.bind(null, extra.id)} again={extra.status === "waiting"} /> : null}
           <div className="flex flex-wrap gap-2">
-            <Button href={`/app/extras/${extra.id}/change-order`} variant={unanswered ? "ghost" : "primary"}>
-              {order ? "Open the change order" : "Write the change order"}
-            </Button>
-            <Button href={`/app/extras/${extra.id}/correct`} variant="ghost">
-              Correct the request
-            </Button>
+            {extra.status === "disputed" ? [correct, write] : [write, correct]}
           </div>
           {order && isOutOfDate(order, extra) ? (
             <p className="text-sm text-bright">The request or its answer changed after the change order was saved. Check it, then save it again.</p>
           ) : null}
         </div>
+      ) : null}
+
+      {live && (due || extra.noticeSentOn) ? (
+        <section className="mt-10">
+          <h2 className={heading}>Notice</h2>
+          <p className="mb-3 mt-1 max-w-prose text-base leading-relaxed text-bright">
+            {extra.noticeSentOn
+              ? `You marked written notice as sent on ${formatDay(extra.noticeSentOn)}.`
+              : `${noticeWords(due!, today)}. This job allows ${job.noticeDays} ${job.noticeDays === 1 ? "day" : "days"} from when the work was logged. Check how your contract counts them.`}
+          </p>
+          <ActionButton
+            key={String(!!extra.noticeSentOn)}
+            action={setNotice.bind(null, extra.id, !extra.noticeSentOn)}
+            label={extra.noticeSentOn ? "Take that back" : "Mark notice sent today"}
+          />
+        </section>
       ) : null}
 
       <section className="mt-10">
@@ -111,7 +137,7 @@ export default async function ExtraPage({ params }: { params: Promise<{ id: stri
             </div>
           ))}
         </dl>
-        {billingStatus(entries) === "rejected" ? (
+        {billing === "rejected" ? (
           <p className="mt-3 text-base font-medium text-bright">The GC rejected the last amount submitted.</p>
         ) : null}
         {entries.length ? (

@@ -65,7 +65,7 @@ export function OrderDocument({
         <dt className="text-fog">Job</dt>
         <dd className="break-words">{job}</dd>
       </dl>
-      <h2 className="mt-6 break-words font-display text-2xl font-bold leading-tight">{order.title}</h2>
+      <h2 className="mt-6 break-words font-display text-2xl font-bold leading-tight">{order.title || <span className="text-fog">No title yet</span>}</h2>
       {parts.map(([label, text]) => (
         <section key={label} className="mt-4">
           <h3 className="text-base font-semibold">{label}</h3>

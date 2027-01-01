@@ -3,6 +3,7 @@ import { CrewJob } from "@/components/crew-job";
 import { logExtra, resend } from "@/app/(link)/j/[token]/actions";
 import { getDb } from "@/lib/db/client";
 import { crewView } from "@/lib/extras/crew";
+import { standing } from "@/lib/extras/next-step";
 
 export const metadata: Metadata = { title: "Log an extra" };
 
@@ -24,7 +25,7 @@ export default async function CrewPage({ params }: { params: Promise<{ token: st
   const { job, extras } = view;
   return (
     <CrewJob
-      job={{ id: job.id, name: job.name, company: job.companyName, timeZone: job.timeZone }}
+      job={{ id: job.id, name: job.name, company: job.companyName}}
       // Only what a crew sees. The notes stay with the office.
       extras={extras.map((e) => ({
         id: e.id,
@@ -32,11 +33,8 @@ export default async function CrewPage({ params }: { params: Promise<{ token: st
         request: e.request,
         askedBy: e.askedBy,
         status: e.status,
-        answeredName: e.answeredName,
-        answeredAt: e.answeredAt?.toISOString() ?? null,
-        reason: e.reason,
-        expired: e.status === "waiting" && !!e.linkExpiresAt && e.linkExpiresAt <= new Date(),
-        opened: !!e.openedAt,
+        standing: standing(e, new Date()),
+        reason: e.status === "disputed" ? e.reason : null,
       }))}
       log={logExtra.bind(null, token)}
       resend={resend.bind(null, token)}

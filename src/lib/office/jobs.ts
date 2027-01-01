@@ -6,7 +6,7 @@ import { nameSchema } from "@/lib/office/names";
 import { officeWrite, ok, refuse, type OfficeActor, type Result } from "@/lib/office/result";
 
 export type Trade = "electrical" | "hvac";
-export type JobInput = { name: string; gcId: string; trade: Trade; timeZone: string };
+export type JobInput = { name: string; gcId: string; trade: Trade; timeZone: string; noticeDays: number | null };
 export type Job = JobInput & { id: string; gcName: string; closed: boolean };
 
 const jobSchema = z.object({
@@ -14,6 +14,8 @@ const jobSchema = z.object({
   gcId: z.uuid(),
   trade: z.enum(["electrical", "hvac"]),
   timeZone: z.string().max(64).refine(isTimeZone),
+  /** Days the contract allows for written notice. */
+  noticeDays: z.int().min(1).max(120).nullable(),
 });
 
 /** A named zone, not an offset: an offset is wrong for half the year. */
@@ -27,7 +29,7 @@ function isTimeZone(value: string): boolean {
   }
 }
 
-const JOB = `select j.id, j.name, j.gc_id as "gcId", j.trade, j.time_zone as "timeZone",
+const JOB = `select j.id, j.name, j.gc_id as "gcId", j.trade, j.time_zone as "timeZone", j.notice_days as "noticeDays",
                     g.name as "gcName", j.closed_at is not null as closed
                from jobs j join gcs g on g.company_id = j.company_id and g.id = j.gc_id
               where j.company_id = $1`;
@@ -57,19 +59,19 @@ export function addJob(db: Db, actor: OfficeActor, id: string, input: JobInput):
   return officeWrite(db, actor, async (tx) => {
     const parsed = jobSchema.safeParse(input);
     if (!parsed.success || !isId(id)) return refuse("invalid");
-    const { name, gcId, trade, timeZone } = parsed.data;
+    const { name, gcId, trade, timeZone, noticeDays } = parsed.data;
     if (!(await hasGc(tx, actor, gcId))) return refuse("not_found");
     const added = await tx.query(
-      `insert into jobs (id, company_id, gc_id, name, trade, time_zone) values ($1, $2, $3, $4, $5, $6)
+      `insert into jobs (id, company_id, gc_id, name, trade, time_zone, notice_days) values ($1, $2, $3, $4, $5, $6, $7)
        on conflict (id) do nothing returning id`,
-      [id, actor.companyId, gcId, name, trade, timeZone],
+      [id, actor.companyId, gcId, name, trade, timeZone, noticeDays],
     );
     // Another company's id also conflicts, and is not found here.
     const job = await findJob(tx, actor, id);
     if (!job) return refuse("not_found");
     if (added.length) {
       await addEvent(tx, actor, { companyId: actor.companyId, jobId: id, kind: "job_added", detail: { name } });
-    } else if (job.name !== name || job.gcId !== gcId || job.trade !== trade || job.timeZone !== timeZone) {
+    } else if (job.name !== name || job.gcId !== gcId || job.trade !== trade || job.timeZone !== timeZone || job.noticeDays !== noticeDays) {
       return refuse("already_added");
     }
     return ok(job);
@@ -83,12 +85,12 @@ export function updateJob(db: Db, actor: OfficeActor, id: string, input: JobInpu
     const before = await lockJob(tx, actor, id);
     if (!before || !(await hasGc(tx, actor, parsed.data.gcId))) return refuse("not_found");
     await tx.query(
-      "update jobs set name = $3, gc_id = $4, trade = $5, time_zone = $6 where company_id = $1 and id = $2",
-      [actor.companyId, id, parsed.data.name, parsed.data.gcId, parsed.data.trade, parsed.data.timeZone],
+      "update jobs set name = $3, gc_id = $4, trade = $5, time_zone = $6, notice_days = $7 where company_id = $1 and id = $2",
+      [actor.companyId, id, parsed.data.name, parsed.data.gcId, parsed.data.trade, parsed.data.timeZone, parsed.data.noticeDays],
     );
     const after = (await findJob(tx, actor, id))!;
-    const detail: Record<string, { from: string; to: string }> = {};
-    for (const field of ["name", "gcName", "trade", "timeZone"] as const) {
+    const detail: Record<string, { from: string | number | null; to: string | number | null }> = {};
+    for (const field of ["name", "gcName", "trade", "timeZone", "noticeDays"] as const) {
       if (before[field] !== after[field]) detail[field] = { from: before[field], to: after[field] };
     }
     if (Object.keys(detail).length) {

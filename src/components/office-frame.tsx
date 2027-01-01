@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PrivateHeader } from "@/components/private-header";
-import { Container } from "@/components/ui";
+import { Container, SkipLink } from "@/components/ui";
 import type { OfficeViewer } from "@/lib/auth/viewer";
 import { PAUSED } from "@/lib/forms";
 
@@ -25,9 +25,10 @@ export function OfficeFrame({
 }) {
   return (
     <>
+      <SkipLink />
       <PrivateHeader viewer={viewer} />
       <Container className="flex-1 py-6 sm:py-8">
-        <main className={wide ? "" : "max-w-3xl"}>
+        <main id="main" tabIndex={-1} className={`outline-none ${wide ? "" : "max-w-3xl"}`}>
           {viewer.suspended ? (
             <p className="mb-6 rounded border border-amber/50 bg-amber/10 px-4 py-3 text-sm leading-relaxed text-bright">
               {PAUSED}

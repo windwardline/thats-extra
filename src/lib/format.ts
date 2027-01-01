@@ -38,7 +38,7 @@ export const BILLING_LABELS: Record<BillingKind | "not_billed", string> = {
 /** What the crew texts. The link comes last so a phone shows it whole. */
 export function linkMessage(shown: { company: string; job: string; request: string }, link: string): string {
   const request = shown.request.replace(/\s+/g, " ");
-  const short = request.length > 80 ? `${request.slice(0, 80).replace(/\s+\S*$/, "")}…` : request;
+  const short = request.length > 80 ? `${request.slice(0, 80).replace(/\s+\S*$/, "").replace(/[,;:.]+$/, "")}…` : request;
   return `${shown.company}: please confirm you asked for this on ${shown.job}: "${short}" ${link}`;
 }
 

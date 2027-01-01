@@ -42,7 +42,7 @@ async function saveJob(
       if (!gc.ok) return gc;
       gcId = gc.value.id;
     }
-    const saved = await save(actor, { name: text("name"), gcId, trade: text("trade") as Trade, timeZone: text("timeZone") });
+    const saved = await save(actor, { name: text("name"), gcId, trade: text("trade") as Trade, timeZone: text("timeZone"), noticeDays: text("noticeDays").trim() ? Number(text("noticeDays")) : null });
     return saved.ok ? { ok: true, value: { jobId: saved.value.id } } : saved;
   });
   if (!result.ok) {
@@ -64,6 +64,10 @@ function firstProblem(text: (name: string) => string): Problem | null {
     return { field: "gcName", error: "Enter the general contractor’s name, up to 120 characters." };
   }
   if (!Object.hasOwn(TRADE_LABELS, text("trade"))) return { field: "trade", error: "Choose a trade." };
+  const days = text("noticeDays").trim();
+  if (days && !(/^\d{1,3}$/.test(days) && Number(days) >= 1 && Number(days) <= 120)) {
+    return { field: "noticeDays", error: "Enter a number of days from 1 to 120, or leave it empty." };
+  }
   if (!text("timeZone")) return { field: "timeZone", error: "Choose the job’s time zone." };
   return null;
 }

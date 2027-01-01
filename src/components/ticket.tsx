@@ -109,12 +109,13 @@ const MARK: Record<Status, string> = {
   void: "border-2 border-line",
 };
 
-export function StatusMark({ status, children }: { status: Status; children?: ReactNode }) {
+/** A colored square and where it stands: `words`, or the status by name. */
+export function StatusMark({ status, words, children }: { status: Status; words?: string; children?: ReactNode }) {
   return (
     <span className="inline-flex items-center gap-2 text-sm font-medium text-bright">
       <span className={`size-2.5 shrink-0 rounded-[2px] ${MARK[status]}`} aria-hidden />
       <span>
-        {STATUS_LABELS[status]}
+        {words ?? STATUS_LABELS[status]}
         {children}
       </span>
     </span>

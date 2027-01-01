@@ -34,7 +34,8 @@ export * from "@/lib/extras/extras-shared";
 const EXTRA = `select e.id, e.job_id as "jobId", e.number, e.version, e.status, e.request, e.asked_by as "askedBy",
          e.location, e.logged_by as "loggedBy", e.labor, e.material, e.started, e.created_at as "createdAt",
          e.void_reason as "voidReason", e.corrected_at as "correctedAt", c.created_at as "linkMadeAt", c.expires_at as "linkExpiresAt",
-         c.opened_at as "openedAt", c.answered_at as "answeredAt", c.answered_name as "answeredName", c.answer, c.reason
+         c.opened_at as "openedAt", c.answered_at as "answeredAt", c.answered_name as "answeredName", c.answer, c.reason,
+         e.notice_sent_on::text as "noticeSentOn"
     from extras e
     left join lateral (
       select * from confirmations c
@@ -50,6 +51,8 @@ const ORDER = `order by case e.status when 'disputed' then 0 when 'not_sent' the
 
 export const extrasOfJob = (tx: Tx, companyId: string, jobId: string) =>
   tx.query<Extra>(`${EXTRA} and e.job_id = $2 ${ORDER}`, [companyId, jobId]);
+
+export const extrasOfCompany = (tx: Tx, companyId: string) => tx.query<Extra>(`${EXTRA} ${ORDER}`, [companyId]);
 
 export const findExtra = async (tx: Tx, companyId: string, id: string): Promise<Extra | undefined> =>
   isId(id) ? (await tx.query<Extra>(`${EXTRA} and e.id = $2`, [companyId, id]))[0] : undefined;

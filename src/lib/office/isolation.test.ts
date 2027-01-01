@@ -58,7 +58,7 @@ async function side(name: string): Promise<Side> {
   const actor: OfficeActor = { kind: "office", email, userId: user.value.id, companyId };
   const gc = await gcs.addGc(t.app, actor, `${name} GC`);
   if (!gc.ok) throw new Error(gc.reason);
-  const input = { name: `${name} job`, gcId: gc.value.id, trade: "hvac" as const, timeZone: "UTC" };
+  const input = { name: `${name} job`, gcId: gc.value.id, trade: "hvac" as const, timeZone: "UTC", noticeDays: null };
   const job = await jobs.addJob(t.app, actor, randomUUID(), input);
   if (!job.ok) throw new Error(job.reason);
   const extra = await extras.logExtra(t.app, actor, job.value.id, randomUUID(), logged(name));
@@ -90,7 +90,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => t?.close());
 
-const input = () => ({ name: "Taken", gcId: a.gc.id, trade: "hvac" as const, timeZone: "UTC" });
+const input = () => ({ name: "Taken", gcId: a.gc.id, trade: "hvac" as const, timeZone: "UTC", noticeDays: null });
 
 const cases: Record<string, () => Promise<void>> = {
   listPeople: async () => {
@@ -130,6 +130,7 @@ const cases: Record<string, () => Promise<void>> = {
   },
   listExtras: async () => {
     expect(await extras.listExtras(t.app, a.actor, b.job.id)).toEqual([]);
+    expect((await extras.listExtras(t.app, a.actor)).map((e) => e.id)).toEqual([a.extra.id]);
   },
   getExtra: async () => {
     expect(await extras.getExtra(t.app, a.actor, b.extra.id)).toBeNull();
@@ -149,6 +150,9 @@ const cases: Record<string, () => Promise<void>> = {
   },
   voidExtra: async () => {
     expect(await extras.voidExtra(t.app, a.actor, b.extra.id, "Because")).toEqual(refused);
+  },
+  markNotice: async () => {
+    expect(await extras.markNotice(t.app, a.actor, b.extra.id, true, new Date())).toEqual(refused);
   },
   crewLinkSince: async () => {
     expect(await extras.crewLinkSince(t.app, a.actor, b.job.id)).toBeNull();

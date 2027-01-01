@@ -18,6 +18,7 @@ export function LogExtraForm({
   button,
   draftKey,
   start,
+  brief,
   onSaved,
 }: {
   action: (data: FormData) => Promise<SendAnswer>;
@@ -25,6 +26,8 @@ export function LogExtraForm({
   /** Where unsaved text waits. Left out where nothing should be kept. */
   draftKey?: string;
   start?: Partial<ExtraInput>;
+  /** Leaves filled-in hours and material folded away. */
+  brief?: boolean;
   onSaved: (answer: SendAnswer) => void;
 }) {
   const form = useRef<HTMLFormElement>(null);
@@ -98,9 +101,9 @@ export function LogExtraForm({
         {field("loggedBy", "Your name", <input {...wiring("loggedBy")} maxLength={120} autoComplete="name" defaultValue={start?.loggedBy} />)}
       </div>
       {field("location", "Where on the job? (optional)", <input {...wiring("location")} maxLength={LIMITS.location} autoComplete="off" defaultValue={start?.location} />)}
-      <details ref={notes} open={!!(start?.labor || start?.material)}>
+      <details ref={notes} open={!brief && !!(start?.labor || start?.material)}>
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-semibold text-bright underline underline-offset-4">
-          Add hours and material
+          {brief ? "Hours and material" : "Add hours and material"}
         </summary>
         <p className="mb-3 text-sm text-bright">For your office, to price it. The page you send to confirm doesn’t show this.</p>
         <div className="grid gap-4 sm:grid-cols-2">
