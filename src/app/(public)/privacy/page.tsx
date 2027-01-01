@@ -1,5 +1,5 @@
 import { Container, SectionHeading } from "@/components/ui";
-import { pageMetadata } from "@/lib/site";
+import { HELP_EMAIL, helpMailto, pageMetadata } from "@/lib/site";
 
 export const metadata = pageMetadata({
   path: "/privacy",
@@ -38,7 +38,7 @@ const PARTS: [string, string[]][] = [
   [
     "Who handles it",
     [
-      "Vercel runs the site and Supabase stores the records. Resend sends the sign-in emails. Groq writes the drafts. There are no ads and no analytics.",
+      "Vercel runs the site and Supabase stores the records. Resend sends the sign-in emails. Groq writes the drafts. If you email us, Apple runs the mailbox. There are no ads and no analytics.",
     ],
   ],
 ];
@@ -58,6 +58,16 @@ export default function PrivacyPage() {
             ))}
           </section>
         ))}
+        <section>
+          <h2 className="font-display text-2xl font-bold leading-tight text-bright">If you have a question</h2>
+          <p className="mt-2 text-base leading-relaxed sm:text-lg sm:leading-relaxed text-bright">
+            To ask about anything kept here, write to{" "}
+            <a href={helpMailto("Help")} className="underline underline-offset-4">
+              {HELP_EMAIL}
+            </a>
+            .
+          </p>
+        </section>
       </div>
     </Container>
   );

@@ -3,6 +3,11 @@ import type { Metadata } from "next";
 export const SITE_NAME = "That’s Extra";
 export const SITE_URL = "https://thats-extra.windwardline.com";
 
+/** The one address we show. Every Windward Line app shares it, so the subject names this one. */
+export const HELP_EMAIL = "help@windwardline.com";
+export const helpMailto = (about: "Help" | "Invitation") =>
+  `mailto:${HELP_EMAIL}?subject=${encodeURIComponent(`[That's Extra] ${about}`)}`;
+
 /** Drawn by src/app/opengraph-image.tsx, which reads its text and size here. */
 export const PREVIEW_IMAGE = {
   url: "/opengraph-image",
