@@ -3,6 +3,7 @@ import { ThemeLamp } from "@/components/theme-lamp";
 import { Container } from "@/components/ui";
 import { Wordmark } from "@/components/wordmark";
 import { FOOTER_NAV } from "@/lib/nav";
+import { helpMailto } from "@/lib/site";
 
 const link = "inline-flex min-h-11 items-center text-base text-bright underline-offset-4 hover:underline";
 
@@ -28,6 +29,9 @@ export function SiteFooter() {
           ))}
           <a href="https://github.com/windwardline/thats-extra" className={link}>
             Source
+          </a>
+          <a href={helpMailto("Help")} className={link}>
+            Email us
           </a>
         </nav>
         <ThemeLamp />
