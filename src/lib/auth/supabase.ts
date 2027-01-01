@@ -1,7 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { authConfig, type AuthConfig } from "@/lib/auth/config";
+import { SITE_URL } from "@/lib/site";
 
 // Supabase proves who owns an address and holds the session. It decides nothing
 // else, and the browser never talks to it.
@@ -63,6 +65,9 @@ export async function sessionEmail(): Promise<string | null> {
   return provenEmail(await requestClient());
 }
 
+/** The link itself ignores this. The email's subject reads `ref` off the end. */
+export const linkReturn = (ref: string) => `${SITE_URL}/?ref=${ref}`;
+
 /**
  * Emails a link. Public sign-up is off, so the person's sign-in record is made
  * here first. Without it Supabase would refuse, or send a different email.
@@ -80,7 +85,8 @@ export async function sendLink(email: string): Promise<void> {
     auth: { ...auth, flowType: "implicit" },
     global: { fetch: fetchWithTimeout },
   });
-  const { error } = await mailer.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  const emailRedirectTo = linkReturn(randomBytes(2).toString("hex"));
+  const { error } = await mailer.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo } });
   if (error) throw error;
 }
 
