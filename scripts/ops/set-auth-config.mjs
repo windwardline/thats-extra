@@ -30,6 +30,8 @@ export function authSettings(mailKey) {
     external_email_enabled: true,
     external_anonymous_users_enabled: false,
     external_phone_enabled: false,
+    // Nobody signs in with a password here. Supabase can still store one, so it refuses leaked ones.
+    password_hibp_enabled: true,
     // The same address as SITE_URL in src/lib/site.ts. A test compares them.
     site_url: "https://thats-extra.windwardline.com",
     uri_allow_list: "",
