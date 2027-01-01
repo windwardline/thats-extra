@@ -7,7 +7,7 @@ import { requireOwner } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { explain, type FormState } from "@/lib/forms";
 import { invitation } from "@/lib/office/invitation";
-import { createCompany, listCompanies, setSuspended } from "@/lib/office/companies";
+import { createCompany, listCompanies, renameCompany, setSuspended } from "@/lib/office/companies";
 import { inviteFromOwner, removeFromOwner } from "@/lib/office/people";
 
 export async function addCompany(form: FormData): Promise<FormState> {
@@ -18,6 +18,19 @@ export async function addCompany(form: FormData): Promise<FormState> {
   if (!result.ok) return { error: explain(result.reason, { invalid: "Enter a company name, up to 120 characters." }) };
   refresh();
   return { done: "Company added." };
+}
+
+export async function correctCompany(companyId: string, seen: string, form: FormData): Promise<FormState> {
+  const name = String(form.get("name") ?? "");
+  const result = await attempt(async () =>
+    renameCompany(getDb(), await requireOwner(), String(companyId), String(seen), name),
+  );
+  if (!result.ok) {
+    if (result.reason === "invalid") return { field: "name", error: "Enter a company name, up to 120 characters." };
+    return { error: explain(result.reason) };
+  }
+  refresh();
+  return { done: "Saved." };
 }
 
 export async function inviteToCompany(companyId: string, form: FormData): Promise<FormState> {

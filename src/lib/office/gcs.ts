@@ -58,10 +58,11 @@ export function renameGc(db: Db, actor: OfficeActor, id: string, seen: string, i
     ]);
     if (taken.length) return refuse("in_use");
     await tx.query("update gcs set name = $3 where company_id = $1 and id = $2", [actor.companyId, id, name.data]);
-    const jobs = await tx.query<{ id: string }>("select id from jobs where company_id = $1 and gc_id = $2 order by id", [
-      actor.companyId,
-      id,
-    ]);
+    // The lock waits for a job being moved to another GC, then leaves it out.
+    const jobs = await tx.query<{ id: string }>(
+      "select id from jobs where company_id = $1 and gc_id = $2 order by id for key share",
+      [actor.companyId, id],
+    );
     const event = { companyId: actor.companyId, kind: "gc_renamed" as const, detail: { from: gc.name, to: name.data } };
     for (const job of jobs) await addEvent(tx, actor, { ...event, jobId: job.id });
     if (!jobs.length) await addEvent(tx, actor, event);

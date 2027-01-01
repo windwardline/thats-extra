@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "@/lib/db/testing";
 import type { Db } from "@/lib/db/types";
-import { createCompany, listCompanies, setSuspended } from "@/lib/office/companies";
+import { createCompany, listCompanies, renameCompany, setSuspended } from "@/lib/office/companies";
 import { addGc, listGcs, renameGc } from "@/lib/office/gcs";
 import { addJob, getJob, listJobHistory, listJobs, setJobClosed, updateJob, type JobInput } from "@/lib/office/jobs";
 import { describe as words } from "@/lib/office/history";
@@ -195,6 +195,18 @@ describe("companies", () => {
     expect(found).toEqual({ id: actor.companyId, name: "Test Electric", suspended: true, officeUsers: [{ id: actor.userId, email: actor.email }] });
   });
 
+  it("corrects a name once, and refuses a page that missed someone else's correction", async () => {
+    const { actor } = await office();
+    const name = (await listCompanies(t.app, owner)).find((c) => c.id === actor.companyId)!.name;
+    for (let i = 0; i < 2; i++) must(await renameCompany(t.app, owner, actor.companyId, name, " Test  Electrical "));
+    expect(await renameCompany(t.app, owner, actor.companyId, name, "Other")).toEqual({ ok: false, reason: "changed" });
+    expect(await renameCompany(t.app, owner, actor.companyId, name, " ")).toEqual({ ok: false, reason: "invalid" });
+    expect(await renameCompany(t.app, owner, randomUUID(), name, "Other")).toEqual({ ok: false, reason: "not_found" });
+    expect((await events(actor.companyId)).filter((e) => e.kind === "company_renamed")).toEqual([
+      expect.objectContaining({ actor_kind: "owner", detail: { from: "Test Electric", to: "Test Electrical" } }),
+    ]);
+  });
+
   it("creates one company for a double tap", async () => {
     const input = { id: randomUUID(), name: "Twice Electric" };
     must(await createCompany(t.app, owner, input));
@@ -332,6 +344,23 @@ describe("a GC's name", () => {
 });
 
 describe("two people correcting one job", () => {
+  // PGlite has one connection, so only a real server can run two at once.
+  it.runIf(process.env.TEST_DATABASE_URL)("and its GC's name at once finishes both, and only a GC's own jobs get the line", async () => {
+    for (let round = 0; round < 10; round++) {
+      const { actor, gc, input } = await office();
+      const other = must(await addGc(t.app, actor, "Tidewater"));
+      const { id } = must(await addJob(t.app, actor, randomUUID(), input));
+      const [, moved] = await Promise.all([
+        renameGc(t.app, actor, gc.id, gc.name, "Harbour Builders"),
+        updateJob(t.app, actor, id, input, { ...input, gcId: other.id }),
+      ]);
+      must(moved);
+      const kinds = (await listJobHistory(t.app, actor, id)).map((line) => line.kind);
+      expect(kinds.slice(kinds.indexOf("job_changed"))).toEqual(["job_changed"]);
+      expect((await listGcs(t.app, actor)).map((g) => g.name)).toContain("Harbour Builders");
+    }
+  });
+
   it("refuses the save from the page that is out of date, and keeps the first", async () => {
     const { actor, input } = await office();
     const { id } = must(await addJob(t.app, actor, randomUUID(), input));

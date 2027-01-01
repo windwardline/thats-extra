@@ -96,13 +96,13 @@ const written = () =>
 
 const calls = (o: Office): Record<string, () => Promise<unknown>> => ({
   logFromOffice: () => actions.logFromOffice(o.jobId, form(lights as never)),
-  getLink: () => actions.getLink(o.extraId),
-  newCrewLink: () => actions.newCrewLink(o.jobId),
+  getLink: () => actions.getLink(o.extraId, false),
+  newCrewLink: () => actions.newCrewLink(o.jobId, false),
   correctRequest: () => actions.correctRequest(o.extraId, 1, form({ ...lights, request: "Other" } as never)),
   changeNotes: () => actions.changeNotes(o.extraId, { labor: "", material: "", started: false }, form({ labor: "9 hours", material: "" })),
-  voidWithReason: () => actions.voidWithReason(o.extraId, form({ reason: "Twice" })),
+  voidWithReason: () => actions.voidWithReason(o.extraId, { version: 1, status: "not_sent" }, form({ reason: "Twice" })),
   setNotice: () => actions.setNotice(o.extraId, form({ day: "2026-01-05" })),
-  clearNotice: () => actions.clearNotice(o.extraId),
+  clearNotice: () => actions.clearNotice(o.extraId, "2026-01-05"),
   addEntry: () => actions.addEntry(o.extraId, form({ kind: "submitted", amount: "10", dated: "2027-01-02", note: "" })),
   strikeEntry: () => actions.strikeEntry(o.extraId, randomUUID()),
   saveOrder: () => actions.saveOrder(o.extraId, { version: 1, status: "not_sent", savedAt: null }, form({ title: "T", scope: "S", amount: "" })),
@@ -158,7 +158,7 @@ describe("extras: the office's pages", () => {
   });
 
   it("makes a link once, on our own address, and marks this device as the sender", async () => {
-    const answer = await actions.getLink(ours.extraId);
+    const answer = await actions.getLink(ours.extraId, false);
     if (!answer || !("sent" in answer)) throw new Error("no link");
     expect(answer.sent.link).toMatch(/^https:\/\/thats-extra\.windwardline\.com\/c\/[\w-]{32}$/);
     expect(answer.sent.message).toContain(answer.sent.link);
@@ -171,7 +171,7 @@ describe("extras: the office's pages", () => {
   it("prints the answer from the record, and says so when there is none", async () => {
     expect(await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent", savedAt: null }, form({ title: "Relocate", scope: "Move them.", amount: "1,850" }))).toHaveProperty("done");
     expect(await show(OrderPage, ours.extraId)).toContain("Sam Ortiz has not answered yet.");
-    const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, new Date()));
+    const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, false, new Date()));
     must(await answerConfirmation(t.app, token, { answer: "confirmed", name: "Samuel Ortiz", reason: "", ip: "x", browser: "x" }, new Date()));
     const html = await show(OrderPage, ours.extraId);
     expect(html).toContain("Samuel Ortiz");
@@ -188,7 +188,7 @@ describe("extras: the office's pages", () => {
   });
 
   it("puts a dispute and its reason in front of the office", async () => {
-    const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, new Date()));
+    const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, false, new Date()));
     const no = { answer: "disputed" as const, name: "Samuel Ortiz", reason: "I said 10, not 12", ip: "x", browser: "x" };
     must(await answerConfirmation(t.app, token, no, new Date()));
     expect(await show(CorrectPage, ours.extraId)).toContain("I said 10, not 12");
@@ -220,7 +220,7 @@ describe("extras: the office's pages", () => {
   });
 
   it("shows no way to change a voided extra", async () => {
-    expect(await actions.voidWithReason(ours.extraId, form({ reason: "Logged twice" }))).toBeNull();
+    expect(await actions.voidWithReason(ours.extraId, { version: 1, status: "not_sent" }, form({ reason: "Logged twice" }))).toBeNull();
     expect((await getExtra(t.app, ours.actor, ours.extraId))!.extra.status).toBe("void");
     const html = await show(ExtraPage, ours.extraId);
     expect(html).toContain("Logged twice");
@@ -230,9 +230,9 @@ describe("extras: the office's pages", () => {
 
   it("prints a voided change order as void, with the answer it had", async () => {
     await actions.saveOrder(ours.extraId, { version: 1, status: "not_sent", savedAt: null }, form({ title: "Relocate", scope: "Move them.", amount: "" }));
-    const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, new Date()));
+    const { token } = must(await sendExtra(t.app, ours.actor, ours.extraId, false, new Date()));
     must(await answerConfirmation(t.app, token, { answer: "confirmed", name: "Samuel Ortiz", reason: "", ip: "x", browser: "x" }, new Date()));
-    await actions.voidWithReason(ours.extraId, form({ reason: "Logged twice" }));
+    await actions.voidWithReason(ours.extraId, { version: 1, status: "confirmed" }, form({ reason: "Logged twice" }));
     const html = await show(OrderPage, ours.extraId);
     expect(html).toContain("Logged twice");
     expect(html).toContain("Samuel Ortiz");

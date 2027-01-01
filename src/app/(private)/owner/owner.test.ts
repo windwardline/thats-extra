@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { addCompany, inviteToCompany, pauseCompany, removeFromCompany } from "@/app/(private)/owner/actions";
+import { addCompany, correctCompany, inviteToCompany, pauseCompany, removeFromCompany } from "@/app/(private)/owner/actions";
 import OwnerPage from "@/app/(private)/owner/page";
 import { attempt } from "@/lib/auth/attempt";
 import { createTestDb, type TestDb } from "@/lib/db/testing";
@@ -90,9 +90,18 @@ describe("the owner page", () => {
       expect(await sentTo(addCompany(form({ id: randomUUID(), name: "Mine" })))).toBe(address);
       expect(await sentTo(inviteToCompany(companyId, form({ email: "x@acme.com" })))).toBe(address);
       expect(await sentTo(pauseCompany(companyId, true))).toBe(address);
+      expect(await sentTo(correctCompany(companyId, "Test Electric", form({ name: "Mine" })))).toBe(address);
       expect(await sentTo(removeFromCompany(companyId, samId))).toBe(address);
     }
     expect(await written()).toEqual(before);
+  });
+
+  it("corrects a company's name", async () => {
+    const id = randomUUID();
+    await createCompany(t.app, owner, { id, name: "Smal Air" });
+    expect(await correctCompany(id, "Smal Air", form({ name: "" }))).toMatchObject({ field: "name" });
+    expect(await correctCompany(id, "Smal Air", form({ name: "Small Air" }))).toEqual({ done: "Saved." });
+    expect(renderToStaticMarkup(await OwnerPage())).toContain("Small Air");
   });
 
   it("asks before removing someone, and the removal takes effect at once", async () => {

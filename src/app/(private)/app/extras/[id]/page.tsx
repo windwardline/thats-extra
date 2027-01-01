@@ -94,7 +94,7 @@ export default async function ExtraPage({ params }: Props) {
 
       {live ? (
         <div className="mt-5 space-y-4">
-          {unanswered ? <OfficeSend make={getLink.bind(null, extra.id)} again={extra.status === "waiting"} /> : null}
+          {unanswered ? <OfficeSend make={getLink.bind(null, extra.id, extra.status === "waiting")} again={extra.status === "waiting"} /> : null}
           <div className="flex flex-wrap gap-2">
             {extra.status === "disputed" ? [correct, write] : [write, correct]}
           </div>
@@ -113,7 +113,7 @@ export default async function ExtraPage({ params }: Props) {
               : `${noticeWords(due!, today)}. This job allows ${job.noticeDays} ${job.noticeDays === 1 ? "day" : "days"} from when the work was logged. Check how your contract counts them.`}
           </p>
           {extra.noticeSentOn ? (
-            <ActionButton action={clearNotice.bind(null, extra.id)} label="Take that back" />
+            <ActionButton action={clearNotice.bind(null, extra.id, extra.noticeSentOn)} label="Take that back" />
           ) : (
             <div className="max-w-xs">
               <RecordForm
@@ -209,7 +209,7 @@ export default async function ExtraPage({ params }: Props) {
             <div className="mt-2 max-w-xl">
               <p className="mb-3 text-sm leading-relaxed text-bright">Its link stops, and it can’t be changed again. The record stays.</p>
               <RecordForm
-                action={voidWithReason.bind(null, extra.id)}
+                action={voidWithReason.bind(null, extra.id, { version: extra.version, status: extra.status })}
                 button="Void it"
                 fields={[{ name: "reason", label: "Why?", maxLength: LIMITS.reason }]}
               />

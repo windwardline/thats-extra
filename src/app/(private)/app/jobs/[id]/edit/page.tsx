@@ -30,6 +30,7 @@ export default async function EditJobPage({ params }: { params: Promise<{ id: st
               It changes on all of their jobs, and on change orders you print from now on.
             </p>
             <RecordForm
+              key={job.gcId}
               action={correctGc.bind(null, job.gcId, job.gcName)}
               button="Save the name"
               keep

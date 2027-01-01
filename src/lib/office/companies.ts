@@ -48,6 +48,31 @@ export async function createCompany(
   });
 }
 
+/** `seen` is the name the page showed. Answers already given keep the name they were given to. */
+export async function renameCompany(
+  db: Db,
+  actor: OwnerActor,
+  companyId: string,
+  seen: string,
+  input: string,
+): Promise<Result<null>> {
+  const name = nameSchema.safeParse(input);
+  if (!name.success) return refuse("invalid");
+  if (!isId(companyId)) return refuse("not_found");
+  return asOwner(db, async (tx) => {
+    const [company] = await tx.query<{ name: string }>(
+      "select name from companies where id = $1 for no key update",
+      [companyId],
+    );
+    if (!company) return refuse("not_found");
+    if (company.name === name.data) return ok(null);
+    if (company.name !== seen) return refuse("changed");
+    await tx.query("update companies set name = $2 where id = $1", [companyId, name.data]);
+    await addEvent(tx, actor, { companyId, kind: "company_renamed", detail: { from: company.name, to: name.data } });
+    return ok(null);
+  });
+}
+
 export async function setSuspended(
   db: Db,
   actor: OwnerActor,

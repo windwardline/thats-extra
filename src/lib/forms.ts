@@ -21,6 +21,8 @@ export const NO_CONNECTION = "That didn’t save. Check your connection, then tr
 export const LOST_LINK = "We lost the connection, so an earlier link may have stopped. Make a new one when you’re back online.";
 export const PAUSED = "This account is paused. You can read your records but not add to them.";
 
+export const NEW_LINK = "A link was made after you opened this page. Reload the page before you replace it, because a new one stops it.";
+
 /** The words for a refusal. A form passes its own where these are too vague. */
 export function explain(reason: Failure, own: Partial<Record<Failure, string>> = {}): string {
   const words: Record<Failure, string> = {
@@ -34,7 +36,7 @@ export function explain(reason: Failure, own: Partial<Record<Failure, string>> =
     closed: "This job is closed. The office can reopen it.",
     answered: "This was already answered. Reload the page to see the answer.",
     void: "This extra was voided.",
-    changed: "Someone else changed this while you had it open. Copy what you want to keep, then reload the page.",
+    changed: "This changed after you opened it. Copy what you want to keep, then reload the page.",
     unavailable: NOT_SAVED,
   };
   return own[reason] ?? words[reason];

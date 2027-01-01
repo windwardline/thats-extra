@@ -16,7 +16,7 @@ export function JobForm({
   action,
   gcs,
   button,
-  job,
+  job: latest,
 }: {
   action: (data: FormData) => Promise<FormState>;
   gcs: Gc[];
@@ -26,6 +26,7 @@ export function JobForm({
   // `action` carries the details this form was opened with. Correcting the GC's
   // name refreshes the page, and a newer copy would hide someone else's change.
   const [save] = useState(() => action);
+  const [job] = useState(latest);
   const { state, pending, onSubmit } = useSave(save);
   const [gcId, setGcId] = useState(job?.gcId ?? (gcs.length ? "" : "new"));
   const [picked, setPicked] = useState(job?.timeZone);

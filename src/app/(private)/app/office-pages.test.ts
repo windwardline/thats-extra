@@ -224,7 +224,7 @@ describe("office actions", () => {
     must(await addJob(t.app, ours.actor, id, seen()));
     await outcome(correctJob(id, seen(), job({ noticeDays: "7" })));
     expect(await correctJob(id, seen(), job({ name: "Lost" }))).toEqual({
-      error: "Someone else changed this while you had it open. Copy what you want to keep, then reload the page.",
+      error: "This changed after you opened it. Copy what you want to keep, then reload the page.",
     });
     expect(await getJob(t.app, ours.actor, id)).toMatchObject({ name: "New job", noticeDays: 7 });
   });
@@ -249,6 +249,7 @@ describe("office actions", () => {
     const html = renderToStaticMarkup(await PeoplePage());
     expect(html).toContain("Remove pat@ours.com?");
     expect(html).toContain("You will be signed out.");
+    expect(html).toContain("A crew link they have works until your office replaces it.");
     const extra = must(await inviteColleague(t.app, ours.actor, "lee@ours.com", [OWNER]));
     expect(await removePerson(extra.id)).toBeNull();
     expect(at.endSession).not.toHaveBeenCalled();

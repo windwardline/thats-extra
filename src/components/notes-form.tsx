@@ -31,9 +31,9 @@ export function NotesForm({
       button="Save notes"
       keep
       fields={[
-        { name: "labor", label: "Crew and hours", kind: "lines", rows: 2, value: notes.labor, maxLength: LIMITS.labor },
-        { name: "material", label: "Material", kind: "lines", rows: 2, value: notes.material, maxLength: LIMITS.material },
-        { name: "started", label: "Work has started", kind: "check", value: notes.started ? "on" : "" },
+        { name: "labor", label: "Crew and hours", kind: "lines", rows: 2, value: seen.labor, maxLength: LIMITS.labor },
+        { name: "material", label: "Material", kind: "lines", rows: 2, value: seen.material, maxLength: LIMITS.material },
+        { name: "started", label: "Work has started", kind: "check", value: seen.started ? "on" : "" },
       ]}
     />
   );
