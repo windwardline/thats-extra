@@ -154,6 +154,7 @@ describe("set-auth-config", () => {
     expect(patches[0].body).toMatchObject({
       disable_signup: true,
       external_anonymous_users_enabled: false,
+      password_hibp_enabled: true,
       mailer_otp_exp: 900,
       site_url: SITE_URL,
       smtp_host: "smtp.resend.com",
