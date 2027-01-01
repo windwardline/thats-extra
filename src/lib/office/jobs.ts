@@ -3,6 +3,7 @@ import { asCompany, isId } from "@/lib/db/scope";
 import type { Db, Tx } from "@/lib/db/types";
 import { addEvent } from "@/lib/office/events";
 import { nameSchema } from "@/lib/office/names";
+import type { HistoryLine } from "@/lib/office/extras";
 import { officeWrite, ok, refuse, type OfficeActor, type Result } from "@/lib/office/result";
 
 export type Trade = "electrical" | "hvac";
@@ -49,6 +50,18 @@ export function listJobs(db: Db, actor: OfficeActor): Promise<Job[]> {
 export async function getJob(db: Db, actor: OfficeActor, id: string): Promise<Job | null> {
   if (!isId(id)) return null;
   return asCompany(db, actor.companyId, async (tx) => (await findJob(tx, actor, id)) ?? null);
+}
+
+/** What was done to the job itself. Each extra keeps its own history. */
+export async function listJobHistory(db: Db, actor: OfficeActor, id: string): Promise<HistoryLine[]> {
+  if (!isId(id)) return [];
+  return asCompany(db, actor.companyId, (tx) =>
+    tx.query<HistoryLine>(
+      `select id::text, kind, actor_label as who, actor_kind as "whoKind", at, detail
+         from events where company_id = $1 and job_id = $2 and extra_id is null order by events.id`,
+      [actor.companyId, id],
+    ),
+  );
 }
 
 /**

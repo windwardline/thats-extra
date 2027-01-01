@@ -32,7 +32,7 @@ const STEPS: { who: string; paper: string; title: string; body: ReactNode }[] = 
     who: "Superintendent",
     paper: "sheet-canary",
     title: "Answer it",
-    body: "One page with what was written down, and two buttons: “Yes, I asked for this” and “That’s not right.” They keep a receipt at the same link.",
+    body: "One page with what was written down. They type their name and press one of two buttons: “Yes, I asked for this” or “That’s not right.” The same link keeps their receipt.",
   },
   {
     who: "Office",
@@ -49,11 +49,11 @@ const QUESTIONS: [string, ReactNode][] = [
   ],
   [
     "What if they never answer?",
-    "It stays on your list, with whether the link has been opened. After a day without a look, it moves to the top of your list. Make a new link whenever you like. You can print the change order either way, and it says they haven’t answered.",
+    "It stays on your list, with whether the link has been opened. After a day unopened, or two days opened with no answer, it joins the list of what needs you. Make a new link whenever you like. You can print the change order either way, and it says they haven’t answered.",
   ],
   [
     "Does this count as written notice?",
-    "That depends on your contract, so send the notice it asks for. Enter the number of days it allows on the job. Each extra then shows the day notice is due, and comes to the top of your list three days before. Mark it sent and the date goes in the history.",
+    "That depends on your contract, so send the notice it asks for. Enter the number of days it allows on the job. Each extra then shows the day notice is due, and comes to the top of your list three days before. It stays there until you enter the day you sent notice, or the GC approves the extra.",
   ],
   [
     "What if they say it’s not right?",
@@ -106,7 +106,7 @@ export default function HowItWorksPage() {
 
       <section className="border-t border-line bg-surface">
         <Container className="grid gap-x-14 gap-y-8 py-14 lg:grid-cols-[18rem_1fr] lg:py-20">
-          <h2 className="font-display text-4xl font-bold leading-[1.05] text-bright">Fair questions</h2>
+          <h2 className="font-display text-4xl font-bold leading-[1.05] text-bright">What subs ask</h2>
           <dl className="space-y-8">
             {QUESTIONS.map(([question, answer]) => (
               <div key={question}>

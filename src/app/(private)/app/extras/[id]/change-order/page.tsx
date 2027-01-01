@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { saveOrder, writeWording } from "@/app/(private)/app/extra-actions";
 import { OfficeFrame } from "@/components/office-frame";
 import { OrderDesk } from "@/components/order-desk";
@@ -11,16 +12,27 @@ import { getChangeOrder, isOutOfDate, ORDER_LIMITS } from "@/lib/office/change-o
 import { getExtra } from "@/lib/office/extras";
 import { getJob } from "@/lib/office/jobs";
 
-export const metadata: Metadata = { title: "Change order: That’s Extra" };
+const load = cache(async (id: string) => {
+  const viewer = await requireOffice();
+  const found = await getExtra(getDb(), viewer, id);
+  const job = found && (await getJob(getDb(), viewer, found.extra.jobId));
+  return found && job ? { extra: found.extra, job } : null;
+});
+type Props = { params: Promise<{ id: string }> };
 
-export default async function ChangeOrderPage({ params }: { params: Promise<{ id: string }> }) {
+/** Also the name a browser gives the PDF. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const found = await load((await params).id);
+  return { title: `Change order${found ? ` ${found.extra.number}, ${found.job.name}` : ""}: That’s Extra` };
+}
+
+export default async function ChangeOrderPage({ params }: Props) {
   const viewer = await requireOffice();
   const { id } = await params;
   const db = getDb();
-  const found = await getExtra(db, viewer, id);
-  const job = found && (await getJob(db, viewer, found.extra.jobId));
-  if (!found || !job) notFound();
-  const { extra } = found;
+  const found = await load(id);
+  if (!found) notFound();
+  const { extra, job } = found;
   const order = await getChangeOrder(db, viewer, id);
   const answered = extra.answer;
   const editable = extra.status !== "void" && !viewer.suspended;
@@ -44,8 +56,9 @@ export default async function ChangeOrderPage({ params }: { params: Promise<{ id
     },
     voided: extra.voidReason,
   };
+  const stale = !!order && isOutOfDate(order, extra);
   const notice =
-    order && isOutOfDate(order, extra)
+    stale
       ? "The request or its answer changed after this was saved. Check the wording, then save it again."
       : answered === "disputed"
         ? `${extra.answeredName} disputed this. Settle it before you send this out.`
@@ -66,8 +79,13 @@ export default async function ChangeOrderPage({ params }: { params: Promise<{ id
             amount: order?.cents == null ? "" : (order.cents / 100).toFixed(2),
           }}
           isSaved={!!order}
+          stale={stale}
           limits={ORDER_LIMITS}
-          save={saveOrder.bind(null, extra.id, { version: extra.version, status: extra.status })}
+          save={saveOrder.bind(null, extra.id, {
+            version: extra.version,
+            status: extra.status,
+            savedAt: order?.updatedAt.getTime() ?? null,
+          })}
           draft={writeWording.bind(null, extra.id)}
           notice={notice}
           document={about}

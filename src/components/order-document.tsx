@@ -91,7 +91,7 @@ export function OrderDocument({
               <AnswerStamp answer={record.answer.answer} name={record.answer.name} when={formatWhen(record.answer.at, timeZone)} />
               {record.answer.reason ? <p className="mt-3 break-words text-base">Their reason: {record.answer.reason}</p> : null}
               <p className="mt-3 max-w-prose text-sm leading-relaxed text-fog">
-                Answered from a link sent to them, under the name they typed.{" "}
+                Answered from the confirmation link, under the name they typed.{" "}
                 {record.answer.answer === "confirmed"
                   ? "It confirms who asked for the work. It does not approve a price or change the contract."
                   : "They did not confirm this request."}
@@ -102,12 +102,17 @@ export function OrderDocument({
           )}
         </div>
       </section>
-      <div className="mt-10 grid break-inside-avoid gap-8 sm:grid-cols-2">
-        {[`For ${gc}`, "Date"].map((label) => (
-          <p key={label} className="break-words border-t border-bright pt-1 text-sm text-fog">
-            {label}
-          </p>
-        ))}
+      <div className="mt-8 break-inside-avoid">
+        <p className="break-words text-sm">
+          {company}, change order request {number}, {job}
+        </p>
+        <div className="mt-10 grid gap-8 sm:grid-cols-2">
+          {[`For ${gc}`, "Date"].map((label) => (
+            <p key={label} className="break-words border-t border-bright pt-1 text-sm text-fog">
+              {label}
+            </p>
+          ))}
+        </div>
       </div>
     </article>
   );

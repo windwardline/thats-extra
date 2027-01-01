@@ -334,11 +334,14 @@ describe("billing", () => {
     expect(csv).toContain(`"'=HYPERLINK(""http://x""),\n""hi"""`);
     expect(csv).toContain("submitted,1250.50,,");
     expect(csv).toContain("not sent");
+    // A voided extra keeps its row, but the amounts still add up to the page's.
+    must(await voidExtra(t.app, actor, extra.id, "Twice"));
+    expect(toCsv(await exportRows(t.app, actor))).not.toContain("1250.50");
   });
 });
 
 describe("written notice", () => {
-  it("is marked on the job's own day, once, and can be taken back", async () => {
+  it("takes a day up to today on the job, once, and can be taken back", async () => {
     const { actor, job } = await company();
     const one = await job("One");
     must(await updateJob(t.app, actor, one.id, { name: one.name, gcId: one.gcId, trade: one.trade, timeZone: one.timeZone, noticeDays: 7 }));
@@ -347,17 +350,20 @@ describe("written notice", () => {
 
     // 3 AM in London is still the evening before in New York.
     const late = new Date("2027-01-06T03:00:00Z");
-    expect(must(await markNotice(t.app, actor, id, true, late)).noticeSentOn).toBe("2027-01-05");
-    expect(must(await markNotice(t.app, actor, id, true, later(20))).noticeSentOn).toBe("2027-01-05");
+    for (const day of ["2027-01-06", "soon"]) {
+      expect(await markNotice(t.app, actor, id, day, late)).toEqual({ ok: false, reason: "invalid" });
+    }
+    expect(must(await markNotice(t.app, actor, id, "2027-01-05", late)).noticeSentOn).toBe("2027-01-05");
+    must(await markNotice(t.app, actor, id, "2027-01-05", later(20)));
     expect((await kinds(actor, id)).filter((k) => k === "notice_sent")).toHaveLength(1);
     expect(describeLine((await getExtra(t.app, actor, id))!.history.at(-1)!)).toBe("Marked notice as sent, Jan 5, 2027");
     expect(toCsv(await exportRows(t.app, actor))).toContain("2027-01-05");
 
-    expect(must(await markNotice(t.app, actor, id, false, late)).noticeSentOn).toBeNull();
+    expect(must(await markNotice(t.app, actor, id, null, late)).noticeSentOn).toBeNull();
     expect((await kinds(actor, id)).at(-1)).toBe("notice_cleared");
 
     must(await voidExtra(t.app, actor, id, "Logged twice"));
-    expect(await markNotice(t.app, actor, id, true, late)).toEqual({ ok: false, reason: "void" });
+    expect(await markNotice(t.app, actor, id, "2027-01-05", late)).toEqual({ ok: false, reason: "void" });
   });
 
   it("refuses a number of days no contract would have", async () => {
@@ -377,20 +383,36 @@ describe("the change order", () => {
     const id = sent.extra.id;
     const order = { title: "Relocate fixtures", scope: "Move 12.", labor: "", material: "", schedule: "", cents: 90_000 };
     const stale = async () => isOutOfDate((await getChangeOrder(t.app, actor, id))!, (await getExtra(t.app, actor, id))!.extra);
+    const savedAt = async () => (await getChangeOrder(t.app, actor, id))!.updatedAt.getTime();
     expect(await getChangeOrder(t.app, actor, id)).toBeNull();
-    must(await saveChangeOrder(t.app, actor, id, { version: 1, status: "waiting" }, order));
+    must(await saveChangeOrder(t.app, actor, id, { version: 1, status: "waiting", savedAt: null }, order));
     must(await answerConfirmation(t.app, sent.token, yes, NOW));
     expect(await stale()).toBe(false);
     must(await reviseExtra(t.app, actor, id, 1, { ...lights, request: "Move 14" }));
     expect(await stale()).toBe(true);
     // Saved from a page opened before the correction: kept, and still marked.
-    must(await saveChangeOrder(t.app, actor, id, { version: 1, status: "confirmed" }, order));
+    must(await saveChangeOrder(t.app, actor, id, { version: 1, status: "confirmed", savedAt: await savedAt() }, order));
     expect(await stale()).toBe(true);
-    must(await saveChangeOrder(t.app, actor, id, { version: 2, status: "not_sent" }, order));
+    must(await saveChangeOrder(t.app, actor, id, { version: 2, status: "not_sent", savedAt: await savedAt() }, order));
     expect(await stale()).toBe(false);
     const next = must(await sendExtra(t.app, actor, id, NOW));
     must(await answerConfirmation(t.app, next.token, { ...yes, answer: "disputed", reason: "No" }, NOW));
     expect(await stale()).toBe(true);
     expect(await getChangeOrder(t.app, actor, id)).toMatchObject(order);
+  });
+
+  it("refuses a save from a page that missed someone else's", async () => {
+    const { actor, job } = await company();
+    const { id } = must(await logExtra(t.app, actor, (await job("One")).id, randomUUID(), lights));
+    const order = { title: "Relocate fixtures", scope: "Move 12.", labor: "", material: "", schedule: "", cents: 1_245_000 };
+    const first = { version: 1, status: "not_sent", savedAt: null };
+    must(await saveChangeOrder(t.app, actor, id, first, order));
+    // The same save again, after a lost answer, is not a conflict.
+    must(await saveChangeOrder(t.app, actor, id, first, order));
+    const seen = { ...first, savedAt: (await getChangeOrder(t.app, actor, id))!.updatedAt.getTime() };
+    must(await saveChangeOrder(t.app, actor, id, seen, { ...order, cents: 1_590_000, schedule: "Two days" }));
+    expect(await saveChangeOrder(t.app, actor, id, seen, { ...order, title: "Other" })).toEqual({ ok: false, reason: "changed" });
+    expect(await getChangeOrder(t.app, actor, id)).toMatchObject({ cents: 1_590_000, schedule: "Two days" });
+    expect(describeLine((await getExtra(t.app, actor, id))!.history.at(-1)!)).toBe("Saved the change order at $15,900");
   });
 });

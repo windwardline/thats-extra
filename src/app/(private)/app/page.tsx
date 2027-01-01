@@ -51,7 +51,12 @@ export default async function JobsPage() {
           <h2 className="mb-3 font-display text-2xl font-bold text-bright">Needs you</h2>
           <ExtraList extras={mine.slice(0, SHOWN)} now={now} linked showJob />
           {mine.length > SHOWN ? (
-            <p className="mt-3 text-sm text-fog">{mine.length - SHOWN} more, in the jobs below.</p>
+            <details className="mt-1">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-semibold text-bright underline underline-offset-4">
+                {mine.length - SHOWN} more
+              </summary>
+              <ExtraList extras={mine.slice(SHOWN)} now={now} linked showJob />
+            </details>
           ) : null}
         </section>
       ) : null}

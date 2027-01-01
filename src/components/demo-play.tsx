@@ -169,7 +169,7 @@ export function DemoPlay({
             <p className={lead}>
               {answer
                 ? "The answer is on your office’s list already."
-                : "This is the whole page. Say yes, or say what’s wrong with it."}
+                : `This is the whole page. Type ${asker}’s name, then say yes or say what’s wrong.`}
             </p>
           </div>
           <ConfirmTicket

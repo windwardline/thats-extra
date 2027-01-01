@@ -24,6 +24,7 @@ export function OrderDesk({
   draftKey,
   start,
   isSaved,
+  stale,
   limits,
   save,
   draft,
@@ -34,6 +35,8 @@ export function OrderDesk({
   start: Typed;
   /** Whether `start` is a saved change order, or a blank one. */
   isSaved: boolean;
+  /** The request moved on since it was saved, so it has to be saved again before it prints. */
+  stale: boolean;
   limits: Record<Exclude<keyof Typed, "amount">, number>;
   save: (data: FormData) => Promise<FormState>;
   draft: () => Promise<Draft | { error: string }>;
@@ -96,7 +99,7 @@ export function OrderDesk({
       <div className="min-w-0 max-w-3xl">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-medium text-bright">{unsaved ? "Not saved yet" : null}</p>
-          <PrintButton disabled={unsaved} />
+          <PrintButton disabled={unsaved || stale} />
         </div>
         <OrderDocument {...about} order={toOrder(typed)} />
       </div>

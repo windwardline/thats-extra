@@ -7,13 +7,14 @@ import { newCrewLink } from "@/app/(private)/app/extra-actions";
 import { ActionButton } from "@/components/action-button";
 import { CrewLink } from "@/components/crew-link";
 import { ExtraList } from "@/components/extra-list";
+import { HistoryList } from "@/components/history-list";
 import { OfficeFrame } from "@/components/office-frame";
 import { Badge, Button, buttonGhost } from "@/components/ui";
 import { requireOffice } from "@/lib/auth/viewer";
 import { getDb } from "@/lib/db/client";
 import { formatWhen } from "@/lib/format";
 import { crewLinkSince, listExtras } from "@/lib/office/extras";
-import { getJob } from "@/lib/office/jobs";
+import { getJob, listJobHistory } from "@/lib/office/jobs";
 import { TRADE_LABELS } from "@/lib/office/labels";
 
 const load = cache(async (id: string) => getJob(getDb(), await requireOffice(), id));
@@ -29,7 +30,12 @@ export default async function JobPage({ params }: Props) {
   const { id } = await params;
   const job = await load(id);
   if (!job) notFound();
-  const [extras, since] = await Promise.all([listExtras(getDb(), viewer, id), crewLinkSince(getDb(), viewer, id)]);
+  const db = getDb();
+  const [extras, since, history] = await Promise.all([
+    listExtras(db, viewer, id),
+    crewLinkSince(db, viewer, id),
+    listJobHistory(db, viewer, id),
+  ]);
   const open = !viewer.suspended && !job.closed;
   return (
     <OfficeFrame viewer={viewer} title={job.name} back={{ href: "/app", label: "Jobs" }} aside={job.closed ? <Badge>Closed</Badge> : null} wide>
@@ -68,6 +74,14 @@ export default async function JobPage({ params }: Props) {
           />
         </div>
       )}
+      {history.length ? (
+        <details className="mt-4">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-semibold text-bright underline underline-offset-4">
+            Job history
+          </summary>
+          <HistoryList lines={history} timeZone={job.timeZone} />
+        </details>
+      ) : null}
     </OfficeFrame>
   );
 }

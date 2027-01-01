@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { Qr } from "@/components/qr";
 import { buttonGhost, buttonPrimary } from "@/components/ui";
-import { saveOnce } from "@/components/use-save";
+import { saveOnce, useFocusBack } from "@/components/use-save";
 import { LOST_LINK, type FormState } from "@/lib/forms";
 
 /** Makes a job's crew link. It is shown once, because only a fingerprint is kept. */
@@ -13,18 +13,28 @@ export function CrewLink({ make, since }: { make: () => Promise<FormState>; sinc
   const [pending, start] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
   const link = answer && "done" in answer ? answer.copy : null;
+  const shown = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const back = useFocusBack(pending);
   const run = () =>
     start(async () => {
-      setAnswer(await saveOnce(make, since ? LOST_LINK : undefined));
+      const made = await saveOnce(make, since ? LOST_LINK : undefined);
+      back.current = opener.current;
+      // Closed first, or the page behind it can't take focus.
       dialog.current?.close();
+      setAnswer(made);
     });
+  // The link is shown once, so it is where focus goes.
+  useEffect(() => {
+    if (link) shown.current?.focus();
+  }, [link]);
   const button = "min-h-11 px-4 text-sm font-semibold";
 
   return (
     <section className="rounded border border-line bg-surface p-4 sm:p-5">
       <h2 className="font-display text-xl font-bold text-bright">Crew link</h2>
       {link ? (
-        <div role="status" className="mt-2 grid gap-4 sm:grid-cols-[1fr_9rem] lg:grid-cols-1">
+        <div ref={shown} tabIndex={-1} role="status" className="mt-2 grid gap-4 outline-none sm:grid-cols-[1fr_9rem] lg:grid-cols-1">
           <div className="min-w-0">
             <p className="text-sm leading-relaxed text-bright">
               One link for the whole crew. Copy it now, because it’s only shown once. Anyone who has it can log extras on this job.
@@ -42,6 +52,7 @@ export function CrewLink({ make, since }: { make: () => Promise<FormState>; sinc
               : "Your crew logs extras from this link. No account, no app."}
           </p>
           <button
+            ref={opener}
             type="button"
             disabled={pending}
             onClick={() => (since ? dialog.current?.showModal() : run())}

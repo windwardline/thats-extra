@@ -11,7 +11,7 @@ import { crewUrl, extraProblem, markSender, sent } from "@/lib/extras/actions-su
 import { explain, type FormState, type SendAnswer } from "@/lib/forms";
 import { readDollars } from "@/lib/money";
 import { addBilling, strikeBilling, type BillingKind } from "@/lib/office/billing";
-import { saveChangeOrder } from "@/lib/office/change-orders";
+import { saveChangeOrder, type Seen } from "@/lib/office/change-orders";
 import { getExtra, logExtra, makeCrewLink, markNotice, reviseExtra, saveNotes, sendExtra, voidExtra } from "@/lib/office/extras";
 import { getJob } from "@/lib/office/jobs";
 import type { Refusal, Result } from "@/lib/office/result";
@@ -95,8 +95,18 @@ export async function voidWithReason(extraId: string, form: FormData): Promise<F
   });
 }
 
-export async function setNotice(extraId: string, sent: boolean): Promise<FormState> {
-  return changed(async () => markNotice(getDb(), await requireOffice(), String(extraId), sent === true, new Date()));
+export async function setNotice(extraId: string, form: FormData): Promise<FormState> {
+  const day = words(form)("day") || "none";
+  const result = await attempt(async () => markNotice(getDb(), await requireOffice(), String(extraId), day, new Date()));
+  if (!result.ok) {
+    return result.reason === "invalid" ? { field: "day", error: "Choose a day up to today." } : { error: explain(result.reason) };
+  }
+  refresh();
+  return null;
+}
+
+export async function clearNotice(extraId: string): Promise<FormState> {
+  return changed(async () => markNotice(getDb(), await requireOffice(), String(extraId), null, new Date()));
 }
 
 export async function addEntry(extraId: string, form: FormData): Promise<FormState> {
@@ -116,7 +126,7 @@ export async function strikeEntry(extraId: string, entryId: string): Promise<For
 
 export async function saveOrder(
   extraId: string,
-  seen: { version: number; status: string },
+  seen: Seen,
   form: FormData,
 ): Promise<FormState> {
   const text = words(form);
@@ -134,6 +144,7 @@ export async function saveOrder(
   };
   const failed = await changed(async () => saveChangeOrder(getDb(), await requireOffice(), String(extraId), seen, input), {
     invalid: "Something is too long. Shorten it, then save again.",
+    changed: "Someone else saved this while you had it open. Copy what you want to keep, then reload the page.",
   });
   return failed ?? { done: "Saved." };
 }

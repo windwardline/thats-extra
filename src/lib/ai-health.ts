@@ -10,9 +10,9 @@ export type AiHealth = {
 };
 
 /**
- * Whether /api/generate can reach its model. The handler hides a dead model
- * behind the sample generator by design, so this is what reports one. It looks
- * the model up rather than generating, which costs no tokens.
+ * Whether the drafter can reach its model. It falls back to the plain template
+ * when it can't, so this is what reports a dead model. Looking the model up
+ * costs no tokens.
  */
 export async function checkAiHealth(
   deps: { apiKey?: string; model?: string; fetchFn?: typeof fetch } = {},

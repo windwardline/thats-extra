@@ -15,6 +15,9 @@ const work = (over: Partial<Work> = {}): Work => ({
   noticeSentOn: null,
   priced: null,
   billing: null,
+  submitted: null,
+  approved: null,
+  paid: null,
   ...over,
 });
 const on = (day: string) => new Date(`${day}T17:00:00Z`);
@@ -25,10 +28,11 @@ describe("when notice is due", () => {
     expect(noticeDue(work({ noticeDays: 30 }))).toBe("2027-02-02");
   });
 
-  it("is not due without a number of days, or once it was sent, submitted or voided", () => {
+  it("is due until it is marked sent, the GC approves the extra, or it is voided", () => {
     expect(noticeDue(work())).toBeNull();
     expect(noticeDue(work({ noticeDays: 7, noticeSentOn: "2027-01-05" }))).toBeNull();
-    expect(noticeDue(work({ noticeDays: 7, billing: "submitted" }))).toBeNull();
+    for (const billing of ["submitted", "rejected"] as const) expect(noticeDue(work({ noticeDays: 7, billing }))).toBe("2027-01-10");
+    for (const billing of ["approved", "paid"] as const) expect(noticeDue(work({ noticeDays: 7, billing }))).toBeNull();
     expect(noticeDue(work({ noticeDays: 7, status: "void" }))).toBeNull();
   });
 });
@@ -36,12 +40,14 @@ describe("when notice is due", () => {
 describe("what an extra needs next", () => {
   const says = (over: Partial<Work>, day = "2027-01-04") => nextStep(work(over), on(day))?.words ?? null;
 
-  it("puts a notice date first once it is close, and says when it has passed", () => {
+  it("brings up a notice date once it is close, beside what else is needed", () => {
     const over = { noticeDays: 7, status: "disputed" as const };
-    expect(says(over, "2027-01-04")).toBe("Correct the request");
-    expect(says(over, "2027-01-07")).toBe("Notice due Jan 10");
-    expect(says(over, "2027-01-10")).toBe("Notice due today");
-    expect(says(over, "2027-01-11")).toBe("Notice was due Jan 10");
+    const notice = (day: string) => nextStep(work(over), on(day))?.notice;
+    expect(notice("2027-01-04")).toBeUndefined();
+    expect(says(over, "2027-01-07")).toBe("Correct the request");
+    expect(notice("2027-01-07")).toBe("Notice due Jan 10");
+    expect(notice("2027-01-10")).toBe("Notice due today");
+    expect(notice("2027-01-11")).toBe("Notice was due Jan 10");
   });
 
   it.each<[string, Partial<Work>]>([
@@ -54,12 +60,19 @@ describe("what an extra needs next", () => {
   it("waits a day before it brings up a link nobody opened, and says when one ran out", () => {
     expect(says({ status: "waiting" }, "2027-01-04")).toBeNull();
     expect(says({ status: "waiting" }, "2027-01-06")).toBe("Remind Tom to open it");
-    expect(says({ status: "waiting", openedAt: on("2027-01-04") }, "2027-01-06")).toBeNull();
+    expect(says({ status: "waiting", openedAt: on("2027-01-04") }, "2027-01-05")).toBeNull();
+    expect(says({ status: "waiting", openedAt: on("2027-01-04") }, "2027-01-07")).toBe("Ask Tom for an answer");
     expect(says({ status: "waiting" }, "2027-02-04")).toBe("Make a new link");
   });
 
+  it("says what is still to collect after an approval or a part payment", () => {
+    expect(says({ billing: "approved", submitted: 600_000, approved: 500_000 })).toBe("$5,000 still to collect");
+    expect(says({ billing: "paid", submitted: 600_000, approved: 500_000, paid: 50_000 })).toBe("$4,500 still to collect");
+    expect(says({ billing: "paid", submitted: 600_000, paid: 600_000 })).toBeNull();
+  });
+
   it("is quiet about work that is billed or void", () => {
-    for (const billing of ["submitted", "approved", "paid"] as const) expect(says({ billing })).toBeNull();
+    expect(says({ billing: "submitted", submitted: 5 })).toBeNull();
     expect(says({ status: "void", noticeDays: 1 }, "2027-03-01")).toBeNull();
   });
 });

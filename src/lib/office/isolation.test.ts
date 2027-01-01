@@ -65,7 +65,7 @@ async function side(name: string): Promise<Side> {
   if (!extra.ok) throw new Error(extra.reason);
   const entryId = randomUUID();
   await billing.addBilling(t.app, actor, extra.value.id, entryId, entry);
-  await changeOrders.saveChangeOrder(t.app, actor, extra.value.id, { version: 1, status: "not_sent" }, order);
+  await changeOrders.saveChangeOrder(t.app, actor, extra.value.id, { version: 1, status: "not_sent", savedAt: null }, order);
   await extras.makeCrewLink(t.app, actor, job.value.id);
   return { actor, gc: gc.value, job: job.value, extra: extra.value, entryId };
 }
@@ -117,6 +117,9 @@ const cases: Record<string, () => Promise<void>> = {
   getJob: async () => {
     expect(await jobs.getJob(t.app, a.actor, b.job.id)).toBeNull();
   },
+  listJobHistory: async () => {
+    expect(await jobs.listJobHistory(t.app, a.actor, b.job.id)).toEqual([]);
+  },
   addJob: async () => {
     expect(await jobs.addJob(t.app, a.actor, b.job.id, input())).toEqual(refused);
     expect(await jobs.addJob(t.app, a.actor, randomUUID(), { ...input(), gcId: b.gc.id })).toEqual(refused);
@@ -152,7 +155,7 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await extras.voidExtra(t.app, a.actor, b.extra.id, "Because")).toEqual(refused);
   },
   markNotice: async () => {
-    expect(await extras.markNotice(t.app, a.actor, b.extra.id, true, new Date())).toEqual(refused);
+    expect(await extras.markNotice(t.app, a.actor, b.extra.id, "2026-01-05", new Date())).toEqual(refused);
   },
   crewLinkSince: async () => {
     expect(await extras.crewLinkSince(t.app, a.actor, b.job.id)).toBeNull();
@@ -181,7 +184,7 @@ const cases: Record<string, () => Promise<void>> = {
     expect(await changeOrders.getChangeOrder(t.app, a.actor, b.extra.id)).toBeNull();
   },
   saveChangeOrder: async () => {
-    expect(await changeOrders.saveChangeOrder(t.app, a.actor, b.extra.id, { version: 1, status: "not_sent" }, order)).toEqual(refused);
+    expect(await changeOrders.saveChangeOrder(t.app, a.actor, b.extra.id, { version: 1, status: "not_sent", savedAt: null }, order)).toEqual(refused);
   },
 };
 

@@ -51,8 +51,8 @@ describe("security headers (vercel.json)", () => {
     ]) {
       expect(csp).toContain(directive);
     }
-    // The demo form is JS-handled (onSubmit + fetch to /api/generate under
-    // connect-src 'self'); nothing here needs eval or external origins.
+    // Forms call Server Actions by fetch, under connect-src 'self'. Nothing
+    // here needs eval or another origin.
     expect(csp).not.toContain("unsafe-eval");
   });
 });

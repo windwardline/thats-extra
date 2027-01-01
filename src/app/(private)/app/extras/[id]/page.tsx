@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { addEntry, changeNotes, getLink, setNotice, strikeEntry, voidWithReason } from "@/app/(private)/app/extra-actions";
+import { addEntry, changeNotes, clearNotice, getLink, setNotice, strikeEntry, voidWithReason } from "@/app/(private)/app/extra-actions";
 import { ActionButton } from "@/components/action-button";
+import { HistoryList } from "@/components/history-list";
 import { OfficeFrame } from "@/components/office-frame";
 import { OfficeSend } from "@/components/office-send";
 import { RecordForm } from "@/components/record-form";
@@ -15,8 +16,7 @@ import { dayIn, noticeDue, noticeWords, ranOut, standing } from "@/lib/extras/ne
 import { BILLING_LABELS, formatDay, formatMoney, formatWhen } from "@/lib/format";
 import { BILLING_KINDS, billingStatus, listBilling, totals } from "@/lib/office/billing";
 import { getChangeOrder, isOutOfDate } from "@/lib/office/change-orders";
-import { getExtra, type HistoryLine } from "@/lib/office/extras";
-import { describe } from "@/lib/office/history";
+import { getExtra } from "@/lib/office/extras";
 import { getJob } from "@/lib/office/jobs";
 
 const load = cache(async (id: string) => getExtra(getDb(), await requireOffice(), id));
@@ -25,12 +25,6 @@ type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await load((await params).id);
   return { title: `${found ? `Extra ${found.extra.number}` : "Extra"}: That’s Extra` };
-}
-
-/** "Dana Reyes, from the crew link, ". Nobody is named for an opening. */
-function whoDid({ kind, who, whoKind }: HistoryLine): string {
-  if (kind === "link_opened") return "";
-  return whoKind === "gc" ? `${who}, from the link, ` : whoKind === "crew" ? `${who}, from the crew link, ` : `${who}, `;
 }
 
 const heading = "font-display text-2xl font-bold text-bright";
@@ -119,11 +113,17 @@ export default async function ExtraPage({ params }: Props) {
               ? `You marked written notice as sent on ${formatDay(extra.noticeSentOn)}.`
               : `${noticeWords(due!, today)}. This job allows ${job.noticeDays} ${job.noticeDays === 1 ? "day" : "days"} from when the work was logged. Check how your contract counts them.`}
           </p>
-          <ActionButton
-            key={String(!!extra.noticeSentOn)}
-            action={setNotice.bind(null, extra.id, !extra.noticeSentOn)}
-            label={extra.noticeSentOn ? "Take that back" : "Mark notice sent today"}
-          />
+          {extra.noticeSentOn ? (
+            <ActionButton action={clearNotice.bind(null, extra.id)} label="Take that back" />
+          ) : (
+            <div className="max-w-xs">
+              <RecordForm
+                action={setNotice.bind(null, extra.id)}
+                button="Mark notice sent"
+                fields={[{ name: "day", label: "Date you sent it", kind: "date", value: today }]}
+              />
+            </div>
+          )}
         </section>
       ) : null}
 
@@ -227,17 +227,7 @@ export default async function ExtraPage({ params }: Props) {
       </div>
       <section className="min-w-0">
         <h2 className={heading}>History</h2>
-        <ol className="mt-3 space-y-3">
-          {history.map((line) => (
-            <li key={line.id} className="text-base text-bright">
-              <span className="break-words">{describe(line)}</span>
-              <span className="block break-words text-sm text-fog">
-                {whoDid(line)}
-                {when(line.at)}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <HistoryList lines={history} timeZone={job.timeZone} />
         {answers.length ? (
           <details className="mt-4">
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-semibold text-bright underline underline-offset-4">

@@ -172,7 +172,7 @@ export type ExportRow = {
   paid: number | null;
 };
 
-/** Every extra on a row of its own, so a column of amounts adds up. */
+/** Every extra on a row of its own. A voided one shows no amounts, so a column adds up to what the pages show. */
 export function exportRows(db: Db, actor: OfficeActor): Promise<ExportRow[]> {
   return asCompany(db, actor.companyId, (tx) =>
     tx.query<ExportRow>(
@@ -187,7 +187,7 @@ export function exportRows(db: Db, actor: OfficeActor): Promise<ExportRow[]> {
          join gcs g on g.company_id = j.company_id and g.id = j.gc_id
          left join confirmations c
            on c.company_id = e.company_id and c.extra_id = e.id and c.version = e.version and c.answer is not null
-         left join money m on m.id = e.id
+         left join money m on m.id = e.id and e.status <> 'void'
         where e.company_id = $1
         order by j.name, j.id, e.number`,
       [actor.companyId],
